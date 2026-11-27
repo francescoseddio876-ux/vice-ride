@@ -118,3 +118,27 @@ body.stopped .photo{display:block}
 .stars5{font-size:34px;color:var(--s);letter-spacing:6px;cursor:pointer}
 #note{width:100%;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(26,16,51,.8);color:#fff;font:inherit;font-size:16px}
 #note::placeholder{color:#a892d8}
+
+/* ── v3: coppia ── */
+.big2{font-size:14px}
+.steps{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;counter-reset:s;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:12px 14px 12px 52px;border-radius:14px;background:rgba(26,16,51,.85);border:1px solid rgba(255,255,255,.18);font-size:15px;line-height:1.35}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--v));display:grid;place-items:center;font-weight:900}
+.steps b{color:var(--s)}
+.brand.small{margin-top:2vh}.brand.small .vice{font-size:16vw}.brand.small .ride{font-size:7vw}
+.destBox{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px}
+#cpDest{width:100%;padding:16px 18px;border-radius:16px;border:2px solid var(--t);background:rgba(26,16,51,.85);color:#fff;font:inherit;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:8px 12px;border-radius:999px;background:rgba(26,16,51,.85);border:1px solid rgba(255,209,102,.6);font-size:13px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}
+.quick button{padding:14px 8px;border-radius:16px;background:rgba(26,16,51,.85);border:2px solid rgba(255,95,162,.6);font-weight:800;font-size:15px}
+.quick button:active{background:var(--p)}
+#coCard{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-160%);transition:.4s;z-index:8;width:min(92vw,460px);
+  padding:16px 18px;border-radius:22px;background:linear-gradient(135deg,rgba(255,95,162,.95),rgba(139,92,246,.95));box-shadow:0 0 30px rgba(255,95,162,.6)}
+#coCard.on{transform:translate(-50%,0)}
+.coT{font-size:12px;letter-spacing:.2em;font-weight:800}
+.coD{font-size:26px;font-weight:900;margin:4px 0 10px}
+.coB{display:flex;gap:8px}.coB button{flex:1;padding:14px;border-radius:999px;background:#1a1033;font-weight:900;font-size:18px}
+.coB button+button{flex:0 0 64px}
+.screen > .item{width:100%;max-width:440px;gap:12px}
+.screen > .sel{flex:none;width:100%;max-width:440px}

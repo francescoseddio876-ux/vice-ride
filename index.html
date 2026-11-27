@@ -33,6 +33,11 @@
     <div class="rank" id="rankBox"><small>LIVELLO</small><b id="rankName">Novellino</b><i><span id="rankBar"></span></i></div>
   </div>
   <div class="row">
+    <button class="tile" id="btnCo">🧭<b>Co-pilota</b></button>
+    <button class="tile" id="btnIcom">🎧<b>Interfono</b></button>
+    <button class="tile" id="btnSpot">🎵<b>Spotify</b></button>
+  </div>
+  <div class="row">
     <label class="sel">📻 Radio
       <select id="radioSel">
         <option value="">Spenta</option>
@@ -45,7 +50,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v2 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v3 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -118,6 +123,66 @@
   <div id="trophyList"></div>
   <button class="link" data-back>← indietro</button>
 </section>
+
+<!-- CO-PILOTA: impostazione (telefono di Francesco) -->
+<section id="coSetup" class="screen">
+  <h2>🧭 CO-PILOTA</h2>
+  <p class="note big2">Cristiana dal suo telefono può mandarti la <b>destinazione</b> e dei <b>messaggi rapidi</b>: li senti in cuffia e compaiono sul cruscotto.</p>
+  <div class="item"><span>Stato</span><b id="coState">non collegata</b></div>
+  <button class="big pink" id="btnCoShare">♥ Invia il link a Cristiana</button>
+  <button class="big" id="btnCoNew">Nuovo codice di coppia</button>
+  <label class="sel">🗺 Navigazione
+    <select id="navApp"><option value="google">Google Maps</option><option value="apple">Mappe di Apple</option></select>
+  </label>
+  <p class="note">I messaggi passano dal servizio gratuito ntfy.sh con un codice segreto casuale: contengono solo la destinazione e la frase.</p>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- INTERFONO -->
+<section id="icom" class="screen">
+  <h2>🎧 INTERFONO IN DUE</h2>
+  <label class="sel">Marca
+    <select id="icomBrand"><option value="sena">Sena</option><option value="cardo">Cardo</option><option value="altro">Altra marca</option></select>
+  </label>
+  <ol class="steps" id="icomSteps"></ol>
+  <button class="big teal" id="btnVoiceTest">🔊 Prova voce in cuffia</button>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- SPOTIFY -->
+<section id="spot" class="screen">
+  <h2>🎵 SPOTIFY IN DUE</h2>
+  <ol class="steps">
+    <li>Sul <b>tuo</b> iPhone avvia una playlist su Spotify (serve <b>Premium</b> per ospitare).</li>
+    <li>Tocca i <b>3 puntini</b> sul brano → <b>Avvia una Jam</b> → <b>Invita</b>.</li>
+    <li>Cristiana entra nella Jam con il <b>QR</b> o avvicinando i telefoni: da lì può <b>saltare, mettere in pausa, aggiungere e riordinare</b> i brani.</li>
+    <li>Torna su VICE RIDE e lascia la radio su <b>Spenta</b>: la musica di Spotify continua in sottofondo nell'interfono.</li>
+  </ol>
+  <button class="big pink" id="btnOpenSpot">Apri Spotify</button>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- MODALITÀ CO-PILOTA (telefono di Cristiana) -->
+<section id="copilot" class="screen">
+  <header class="brand small"><span class="vice">CO</span><span class="ride">PILOTA</span></header>
+  <div class="sub">♥ IN SELLA CON FRANCESCO</div>
+  <div class="item"><span>Collegamento</span><b id="cpState">…</b></div>
+  <div class="destBox">
+    <input id="cpDest" placeholder="Dove andiamo? (es. Caserta, Reggia)" autocomplete="off">
+    <button class="big pink" id="cpSend">📍 Manda la destinazione</button>
+    <div class="chips" id="cpRecent"></div>
+  </div>
+  <div class="quick" id="cpQuick"></div>
+  <div class="row">
+    <button class="tile" id="cpSpot">🎵<b>Spotify</b></button>
+    <button class="tile" id="cpNav">🗺<b>Naviga qui</b></button>
+  </div>
+  <p class="note">I messaggi arrivano in cuffia a Francesco con la voce del telefono.</p>
+</section>
+
+<!-- carta destinazione sul cruscotto -->
+<div id="coCard"><div class="coT">📍 DA CRISTIANA</div><div class="coD" id="coDest"></div>
+  <div class="coB"><button id="coGo">▶ NAVIGA</button><button id="coX">✕</button></div></div>
 
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>

@@ -540,3 +540,121 @@ $('btnPoster').onclick = async () => {
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
   } catch (e) { if (e?.name !== 'AbortError') toast('Cartolina non riuscita: ' + (e?.message || e)); }
 };
+
+/* ══ v3: IN DUE — interfono, Spotify, co-pilota ═══════════ */
+
+/* voce in cuffia (sintesi vocale del telefono → esce dall'interfono Bluetooth) */
+function speak(t) {
+  try {
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 1.02; u.pitch = 1;
+    const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('it')); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+
+/* interfono: guida per marca */
+const ICOM = {
+  sena: [
+    'Accoppia <b>i due interfoni tra loro</b> (intercom) e collega <b>il tuo iPhone</b> al tuo interfono.',
+    'Nell\'app <b>Sena Motorcycles</b> attiva <b>Audio Multitasking</b>, se il vostro modello lo ha (es. 50S, 50R, 30K): musica e voce insieme.',
+    'Avvia la musica (radio VICE o Spotify). Durante la conversazione in interfono, su molti modelli tieni premuto il <b>tasto centrale 1 secondo</b> (doppio beep) per <b>condividere la musica</b> con Cristiana.',
+    'Decidete prima chi controlla la musica: la condivisione parte da <b>un solo telefono</b> alla volta.',
+    'Premi <b>Prova voce in cuffia</b> qui sotto: se la senti, i messaggi di Cristiana e gli annunci di VICE RIDE arriveranno in cuffia.'],
+  cardo: [
+    'Accoppia <b>i due Cardo tra loro</b> e collega <b>il tuo iPhone</b> al tuo interfono.',
+    'Nell\'app <b>Cardo Connect</b> cerca <b>Condivisione musica</b> (Music Sharing) e l\'<b>audio in parallelo</b> per parlare mentre suona la musica: le opzioni dipendono dal modello.',
+    'Avvia la musica (radio VICE o Spotify) dal tuo iPhone e attiva la condivisione verso Cristiana.',
+    'Premi <b>Prova voce in cuffia</b> qui sotto per verificare che gli annunci arrivino.'],
+  altro: [
+    'Accoppia i due interfoni tra loro e collega il tuo iPhone al tuo.',
+    'Nel manuale o nell\'app del tuo interfono cerca <b>Music Sharing / Condivisione musica</b> e <b>Audio Multitasking / audio in parallelo</b>.',
+    'Avvia la musica dal tuo iPhone e attiva la condivisione.',
+    'Premi <b>Prova voce in cuffia</b> per verificare.']
+};
+function paintIcom() { const b = store.get('icom', 'sena'); $('icomBrand').value = b; $('icomSteps').innerHTML = ICOM[b].map(s => `<li>${s}</li>`).join(''); }
+$('icomBrand').onchange = e => { store.set('icom', e.target.value); paintIcom(); };
+$('btnIcom').onclick = () => { blip(); paintIcom(); show('icom'); };
+$('btnVoiceTest').onclick = () => speak(store.get('pass', false) ? 'Interfono VICE collegato. Buon giro, Francesco e Cristiana.' : 'Interfono VICE collegato. Buon giro, Francesco.');
+
+/* Spotify */
+$('btnSpot').onclick = () => { blip(); show('spot'); };
+const openSpotify = () => { location.href = 'spotify:'; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/'; }, 1200); };
+$('btnOpenSpot').onclick = openSpotify;
+
+/* co-pilota: canale segreto su ntfy.sh */
+const NTFY = 'https://ntfy.sh/';
+function coId() { let id = store.get('coId', ''); if (!id) { id = 'viceride-' + crypto.getRandomValues(new Uint32Array(3)).join('').slice(0, 20); store.set('coId', id); } return id; }
+const coLink = () => `${location.origin}${location.pathname}?copilota=${coId()}`;
+$('btnCo').onclick = () => { blip(); $('navApp').value = store.get('navApp', 'google'); show('coSetup'); };
+$('navApp').onchange = e => store.set('navApp', e.target.value);
+$('btnCoShare').onclick = async () => {
+  const text = '♥ Fammi da co-pilota su VICE RIDE: apri il link e mandami la destinazione mentre guido.';
+  try { if (navigator.share) await navigator.share({ title: 'VICE RIDE · Co-pilota', text, url: coLink() }); else { await navigator.clipboard.writeText(coLink()); toast('Link copiato'); } } catch {}
+};
+$('btnCoNew').onclick = () => { store.set('coId', ''); coId(); listenCo(); toast('Nuovo codice: rimanda il link a Cristiana'); };
+
+function navUrl(dest) {
+  const q = encodeURIComponent(dest);
+  return store.get('navApp', 'google') === 'apple' ? `https://maps.apple.com/?daddr=${q}&dirflg=d`
+    : `comgooglemaps://?daddr=${q}&directionsmode=driving`;
+}
+function openNav(dest) {
+  const app = store.get('navApp', 'google');
+  location.href = navUrl(dest);
+  if (app === 'google') setTimeout(() => { if (!document.hidden) location.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`; }, 1200);
+}
+
+/* telefono di Francesco: ascolta i messaggi di Cristiana */
+let coES = null, coDestNow = '';
+function listenCo() {
+  try { coES?.close(); } catch {}
+  coES = new EventSource(NTFY + coId() + '/sse');
+  coES.onopen = () => { $('coState').textContent = 'in ascolto ♥'; };
+  coES.onerror = () => { $('coState').textContent = 'riconnessione…'; };
+  coES.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event !== 'message' || !m.message) return;
+    let d; try { d = JSON.parse(m.message); } catch { d = { type: 'msg', text: m.message }; }
+    if (Date.now() / 1000 - (m.time || 0) > 120) return;          // ignora messaggi vecchi
+    if (d.type === 'dest') {
+      coDestNow = d.text; $('coDest').textContent = d.text; $('coCard').classList.add('on');
+      bell(1320, 0, .3); bell(1760, .12, .4); speak(`Cristiana ha impostato la destinazione: ${d.text}`);
+      if (ride) { ride.coDest = d.text; }
+    } else if (d.type === 'msg') {
+      bell(1568, 0, .3); toast('♥ ' + d.text, 4000); speak(d.text);
+    }
+  };
+}
+$('coGo').onclick = () => { $('coCard').classList.remove('on'); if (coDestNow) openNav(coDestNow); };
+$('coX').onclick = () => $('coCard').classList.remove('on');
+
+/* telefono di Cristiana: modalità co-pilota */
+const cpParam = new URLSearchParams(location.search).get('copilota');
+async function cpSend(obj) {
+  try {
+    const r = await fetch(NTFY + cpParam, { method: 'POST', body: JSON.stringify(obj) });
+    if (!r.ok) throw new Error(r.status);
+    $('cpState').textContent = 'inviato ✓'; blip(); return true;
+  } catch { $('cpState').textContent = 'non inviato: controlla la rete'; toast('Messaggio non inviato'); return false; }
+}
+function cpRecent() {
+  const R = store.get('cpRecent', []);
+  $('cpRecent').innerHTML = R.map(r => `<button>${r.replace(/</g, '&lt;')}</button>`).join('');
+  $('cpRecent').querySelectorAll('button').forEach(b => b.onclick = () => { $('cpDest').value = b.textContent; });
+}
+if (cpParam) {
+  show('copilot'); $('cpState').textContent = 'pronta ♥'; cpRecent();
+  const QUICK = ['Fermiamoci un attimo ✋', 'Facciamo benzina ⛽', 'Foto qui! 📸', 'Rallenta un po\'', 'Ho fame 🍕', 'Ti amo ♥'];
+  $('cpQuick').innerHTML = QUICK.map(q => `<button>${q}</button>`).join('');
+  $('cpQuick').querySelectorAll('button').forEach(b => b.onclick = () => cpSend({ type: 'msg', text: b.textContent.replace(/\s*[^\p{L}\p{N}' ]+$/u, '') }).then(ok => ok && toast('♥ ' + b.textContent)));
+  $('cpSend').onclick = async () => {
+    const d = $('cpDest').value.trim(); if (!d) { toast('Scrivi una destinazione'); return; }
+    if (await cpSend({ type: 'dest', text: d })) {
+      const R = [d, ...store.get('cpRecent', []).filter(x => x !== d)].slice(0, 6); store.set('cpRecent', R); cpRecent(); toast('📍 Destinazione inviata a Francesco');
+    }
+  };
+  $('cpSpot').onclick = openSpotify;
+  $('cpNav').onclick = () => { const d = $('cpDest').value.trim(); if (d) openNav(d); else toast('Scrivi prima la destinazione'); };
+} else {
+  listenCo();
+}

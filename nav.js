@@ -14,10 +14,10 @@ function viceStyle() {
   const road = ['match', ['get', 'class'],
     'motorway', '#ff5fa2', 'trunk', '#ff7ab8', 'primary', '#ffd166', 'secondary', '#c9a6ff', 'tertiary', '#8b5cf6',
     'minor', '#5a3f96', 'service', '#46307a', '#46307a'];
-  const width = ['interpolate', ['exponential', 1.6], ['zoom'], 8,
-    ['match', ['get', 'class'], 'motorway', 1.6, 'trunk', 1.4, 'primary', 1.2, 'secondary', .9, .5], 16,
-    ['match', ['get', 'class'], 'motorway', 12, 'trunk', 11, 'primary', 10, 'secondary', 9, 'tertiary', 8, 6], 19,
-    ['match', ['get', 'class'], 'motorway', 28, 'trunk', 26, 'primary', 24, 'secondary', 22, 20]];
+  const width = (k = 1) => ['interpolate', ['exponential', 1.6], ['zoom'], 8,
+    ['match', ['get', 'class'], 'motorway', 1.6 * k, 'trunk', 1.4 * k, 'primary', 1.2 * k, 'secondary', .9 * k, .5 * k], 16,
+    ['match', ['get', 'class'], 'motorway', 12 * k, 'trunk', 11 * k, 'primary', 10 * k, 'secondary', 9 * k, 'tertiary', 8 * k, 6 * k], 19,
+    ['match', ['get', 'class'], 'motorway', 28 * k, 'trunk', 26 * k, 'primary', 24 * k, 'secondary', 22 * k, 20 * k]];
   const roadFilter = ['all', ['!=', ['get', 'brunnel'], 'tunnel'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'], true, false]];
   return {
     version: 8,
@@ -31,9 +31,9 @@ function viceStyle() {
       { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': '#2a2170', 'line-width': 1.2 } },
       { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': '#2a1652', 'fill-outline-color': '#4b2a85', 'fill-opacity': .8 } },
       { id: 'road-glow', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: roadFilter,
-        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': road, 'line-width': ['*', width, 2.6], 'line-blur': ['*', width, 1.2], 'line-opacity': .35 } },
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': road, 'line-width': width(2.6), 'line-blur': width(1.2), 'line-opacity': .35 } },
       { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: roadFilter,
-        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': road, 'line-width': width } },
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': road, 'line-width': width() } },
       { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#2de2e6', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 10, 17, 34], 'line-blur': 12, 'line-opacity': .55 } },
       { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },

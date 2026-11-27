@@ -231,6 +231,11 @@
   <div id="vxCamBox"><video id="vxCam" muted playsinline></video>
     <div class="row"><input id="vxPaste" class="txt" placeholder="…oppure incolla il codice"><button class="big" id="vxPasteGo">OK</button></div>
     <button class="link" id="vxCamX">annulla</button></div>
+  <details class="turnBox"><summary>🛰 Server di inoltro: <b id="vxTurnState">…</b></summary>
+    <p class="note">Serve quando l'operatore mobile blocca il collegamento diretto. Inseriscilo una volta sola: l'app lo passa da sola, cifrato, a chi è nel tuo gruppo.</p>
+    <input id="vxTurnU" class="txt" placeholder="Username (Metered)" autocomplete="off">
+    <input id="vxTurnP" class="txt" placeholder="Password" type="password" autocomplete="off">
+    <button class="big" id="vxTurnSave">Salva</button></details>
   <p class="note">La voce passa dall'interfono collegato al telefono. Tieni lo schermo acceso: con l'app chiusa iPhone ferma il microfono.</p>
   <button class="link" id="vxBack">← indietro</button>
 </section>
@@ -281,6 +286,6 @@
 <script src="lib/jsQR.js"></script>
 <script src="rt.js?v=8"></script>
 <script src="social.js?v=8"></script>
-<script src="voice.js?v=8"></script>
+<script src="voice.js?v=8b"></script>
 </body>
 </html>

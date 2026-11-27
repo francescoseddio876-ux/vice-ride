@@ -4,17 +4,21 @@
      abbina gli altri con due QR, poi i telefoni si collegano tra loro direttamente. */
 'use strict';
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-/* server di inoltro (TURN) Metered/Open Relay: serve quando l'operatore blocca il collegamento diretto */
-const METERED = { app: '', key: '' };
-const V = { mode: null, host: false, stream: null, peers: {}, early: {}, muted: false, hub: null, wake: null, sid: '', ice: STUN, beat: 0 };
-async function vxIce() {
-  if (!METERED.key) return STUN;
-  const c = store.get('turn', null);
-  if (c && Date.now() - c.t < 6 * 3600e3) return [...STUN, ...c.s];
-  try { const r = await fetch(`https://${METERED.app}.metered.live/api/v1/turn/credentials?apiKey=${METERED.key}`); const s = (await r.json()).filter(x => !/^stun:/.test([].concat(x.urls)[0]));
-    store.set('turn', { t: Date.now(), s }); return [...STUN, ...s]; }
-  catch { return c ? [...STUN, ...c.s] : STUN; }
+/* server di inoltro (TURN, es. Metered): serve quando l'operatore blocca il collegamento diretto.
+   Le credenziali NON stanno nel codice pubblico: le inserisce chi ha l'account (📡 → Server di inoltro)
+   e l'app le passa agli altri del gruppo dentro il canale cifrato. */
+const turnCfg = () => store.get('turnCfg', null);
+function turnServers(c = turnCfg()) {
+  if (!c?.u || !c?.p) return [];
+  const h = c.host || 'global.relay.metered.ca';
+  return [{ urls: [`turn:${h}:80`, `turn:${h}:80?transport=tcp`, `turn:${h}:443`, `turns:${h}:443?transport=tcp`], username: c.u, credential: c.p }];
 }
+const V = { mode: null, host: false, stream: null, peers: {}, early: {}, muted: false, hub: null, wake: null, sid: '', ice: STUN, beat: 0 };
+async function vxIce() { return [...STUN, ...turnServers()]; }
+/* condivisione delle credenziali col gruppo (solo nel canale cifrato) */
+const shareTurn = () => { const c = turnCfg(); if (c?.own && grpId()) rtPub('cfg', { type: 'turncfg', c: { u: c.u, p: c.p, host: c.host } }); };
+RT.on('turncfg', d => { const c = turnCfg(); if (d.c?.u && !c?.own && (c?.u !== d.c.u || c?.p !== d.c.p)) { store.set('turnCfg', { ...d.c, own: false }); V.ice = [...STUN, ...turnServers()]; paintVox(); } });
+RT.on('hello', shareTurn); RT.on('vjoin', shareTurn);
 
 /* ── microfono e connessioni ── */
 async function vxMic() {
@@ -242,8 +246,15 @@ function paintVox() {
   $('vxLanAns').style.display = V.mode === 'lan' && !V.host && V.peers._hub ? '' : 'none';
   $('vxMute').textContent = V.muted ? '🔇 Microfono spento · tocca per parlare' : '🎙 Microfono aperto · tocca per spegnere';
   $('vxMute').classList.toggle('pink', !V.muted);
+  const c = turnCfg(); $('vxTurnState').textContent = c?.u ? (c.own ? 'attivo (tuo)' : 'attivo (dal gruppo)') : 'non impostato';
+  if (c?.own) $('vxTurnU').value = c.u;
   const nb = $('navVox'); if (nb) { nb.textContent = on ? (V.muted ? '🔇' : '🎙') : '📡'; nb.classList.toggle('live', on && !V.muted); }
 }
+$('vxTurnSave').onclick = () => {
+  const u = $('vxTurnU').value.trim(), p = $('vxTurnP').value.trim();
+  if (!u || !p) { store.set('turnCfg', null); toast('Server di inoltro rimosso'); paintVox(); return; }
+  store.set('turnCfg', { u, p, own: true }); V.ice = [...STUN, ...turnServers()]; shareTurn(); toast('✓ Server di inoltro salvato: lo passo anche al gruppo'); paintVox();
+};
 $('btnVox').onclick = () => { blip(); paintVox(); show('vox'); };
 $('vxNet').onclick = vxNetJoin;
 $('vxHost').onclick = vxLanHost;

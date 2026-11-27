@@ -122,7 +122,8 @@ if (!cpParam) grpListen();
 
 /* ══ 3. SPOTIFY COLLEGATO AL TUO PROFILO (Web API, OAuth PKCE) ══ */
 const SP = { api: 'https://api.spotify.com/v1', np: '' };
-const spCid = () => store.get('spCid', '');
+const SP_DEFAULT = '5e12a72ea5c44c4fa087ea61fe3b6b94';   // app "VICE RIDE" su developer.spotify.com
+const spCid = () => store.get('spCid', '') || SP_DEFAULT;
 const spRedirect = () => location.origin + location.pathname;
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function spLogin() {

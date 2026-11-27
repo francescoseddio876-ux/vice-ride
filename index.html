@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 <title>VICE RIDE</title>
 </head>
 <body>
@@ -38,11 +38,13 @@
     <button class="tile" id="btnCo">🧭<b>Co-pilota</b></button>
     <button class="tile" id="btnIcom">🎧<b>Interfono</b></button>
     <button class="tile" id="btnSpot">🎵<b>Spotify</b></button>
+    <button class="tile" id="btnGrp">👥<b>Gruppo</b></button>
   </div>
   <div class="row">
     <label class="sel">📻 Radio
       <select id="radioSel">
         <option value="">Spenta</option>
+        <option value="spotify">🎵 Il mio Spotify</option>
         <option value="https://stream.nightride.fm/nightride.mp3">FM 86.0 Nightride</option>
         <option value="https://stream.nightride.fm/chillsynth.mp3">FM 88.4 Chillsynth</option>
         <option value="https://stream.nightride.fm/darksynth.mp3">FM 91.7 Darksynth</option>
@@ -52,7 +54,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v5 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v6 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -153,7 +155,12 @@
 
 <!-- SPOTIFY -->
 <section id="spot" class="screen">
-  <h2>🎵 SPOTIFY IN DUE</h2>
+  <h2>🎵 IL TUO SPOTIFY</h2>
+  <div id="spAcc"></div>
+  <div class="np" id="spNP"></div>
+  <div class="row" id="spCtl"><button class="tile" data-sp="prev">⏮</button><button class="tile" data-sp="toggle">⏯</button><button class="tile" data-sp="next">⏭</button></div>
+  <div id="spLists"></div>
+  <h2 style="font-size:20px">IN DUE CON LA JAM</h2>
   <ol class="steps">
     <li>Sul <b>tuo</b> iPhone avvia una playlist su Spotify (serve <b>Premium</b> per ospitare).</li>
     <li>Tocca i <b>3 puntini</b> sul brano → <b>Avvia una Jam</b> → <b>Invita</b>.</li>
@@ -169,18 +176,35 @@
   <header class="brand small"><span class="vice">CO</span><span class="ride">PILOTA</span></header>
   <div class="sub">♥ IN SELLA CON FRANCESCO</div>
   <div class="item"><span>Collegamento</span><b id="cpState">…</b></div>
+  <div class="item" id="cpStatus" style="display:none"></div>
   <div class="destBox">
     <input id="cpDest" placeholder="Dove andiamo? (es. Caserta, Reggia)" autocomplete="off">
-    <button class="big pink" id="cpSend">📍 Manda la destinazione</button>
+    <div class="row"><button class="big pink" id="cpSend">📍 Destinazione</button><button class="big" id="cpStop">➕ Tappa</button></div>
     <div class="chips" id="cpRecent"></div>
   </div>
   <div class="quick" id="cpQuick"></div>
   <button class="big teal" id="cpRadio">📻 Ascolta la stessa radio</button>
+  <div class="spotRemote" id="cpSpotBox"><div id="cpNP">🎵 Spotify di Francesco</div>
+    <div class="row"><button data-cmd="prev">⏮</button><button data-cmd="toggle">⏯</button><button data-cmd="next">⏭</button></div></div>
   <div class="row">
     <button class="tile" id="cpSpot">🎵<b>Spotify</b></button>
     <button class="tile" id="cpNav">🗺<b>Naviga qui</b></button>
   </div>
   <p class="note">I messaggi arrivano in cuffia a Francesco con la voce del telefono.</p>
+</section>
+
+<!-- GRUPPO -->
+<section id="grp" class="screen">
+  <h2>👥 USCITA DI GRUPPO</h2>
+  <p class="note big2">Tutti con VICE RIDE vedono <b>la stessa destinazione</b> e <b>dove sono gli altri</b> sulla mappa durante la navigazione.</p>
+  <input id="myName" class="txt" maxlength="16" placeholder="Il tuo nome in gruppo">
+  <div class="item"><span>Gruppo</span><b id="grpState">nessuno</b></div>
+  <div id="grpMembers"></div>
+  <button class="big pink" id="btnGrpNew">Crea un gruppo</button>
+  <button class="big teal" id="btnGrpShare">Invita gli amici</button>
+  <button class="big" id="btnGrpLeave">Esci dal gruppo</button>
+  <p class="note">Le posizioni vengono condivise solo mentre navighi o registri un giro, su un canale ntfy.sh con codice segreto: le vede chi ha il link del gruppo.</p>
+  <button class="link" data-back>← indietro</button>
 </section>
 
 <!-- RICERCA DESTINAZIONE -->
@@ -192,6 +216,7 @@
     <button class="tile toggle" id="btnNoHw">🚫<b>No autostrade</b></button>
     <button class="tile" id="btnHome">🏠<b>Casa</b></button>
   </div>
+  <div class="note" id="homeInfo"></div>
   <div id="results"></div>
   <button class="link" data-back>← indietro</button>
 </section>
@@ -221,7 +246,8 @@
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=5"></script>
-<script src="nav.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="nav.js?v=6"></script>
+<script src="social.js?v=6"></script>
 </body>
 </html>

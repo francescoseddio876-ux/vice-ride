@@ -4,7 +4,7 @@
 
 const NAV = {
   map: null, me: null, route: null, cum: [], idx: 0, man: 0, off: 0, lastReroute: 0,
-  dest: null, watch: null, follow: true, muted: false, said: {}, pos: null, heading: 0, recording: false
+  dest: null, stops: [], watch: null, follow: true, muted: !store.get('voiceNav', false), said: {}, pos: null, heading: 0, recording: false
 };
 const PHOTON = 'https://photon.komoot.io/api/';
 const VALHALLA = 'https://valhalla1.openstreetmap.de/route';
@@ -99,7 +99,9 @@ function paintResults(list) {
   const R = store.get('navRecent', []);
   const items = list.length ? list.map(f => ({ ...lineOf(f), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))
     : R.map(r => ({ ...r, sub: '🕘 ' + (r.sub || 'recente') }));
-  $('results').innerHTML = items.map((it, i) => `<div class="item" data-i="${i}"><span>${it.title}<small>${it.sub || ''}</small></span><b>▶</b></div>`).join('');
+  $('results').innerHTML = items.map((it, i) => `<div class="item" data-i="${i}"><span>${it.title}<small>${it.sub || ''}</small></span><b><button class="res-home" data-h="${i}">🏠</button> ▶</b></div>`).join('');
+  $('results').querySelectorAll('[data-h]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const it = items[+b.dataset.h];
+    store.set('home', { title: 'Casa', sub: [it.title, it.sub.replace(/^🕘 /, '')].filter(Boolean).join(', '), lat: it.lat, lon: it.lon }); paintHome(); bell(1320, 0, .3); toast('🏠 Casa impostata: ' + it.title, 3000); });
   $('results').querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const it = items[+e.dataset.i]; startNav({ title: it.title, sub: it.sub.replace(/^🕘 /, ''), lat: it.lat, lon: it.lon }); });
 }
 $('q').oninput = () => { clearTimeout(qTimer); const q = $('q').value.trim(); if (q.length < 3) { paintResults([]); return; }
@@ -107,35 +109,45 @@ $('q').oninput = () => { clearTimeout(qTimer); const q = $('q').value.trim(); if
 function paintOpts() { $('btnPano').classList.toggle('on', store.get('pano', false)); $('btnNoHw').classList.toggle('on', store.get('noHw', false)); }
 $('btnPano').onclick = () => { store.set('pano', !store.get('pano', false)); paintOpts(); blip(); };
 $('btnNoHw').onclick = () => { store.set('noHw', !store.get('noHw', false)); paintOpts(); blip(); };
+function paintHome() { const h = store.get('home', null); $('homeInfo').innerHTML = h ? `🏠 Casa: <b>${h.sub || 'posizione salvata'}</b> · <button class="link" id="homeReset">cambia</button>` : '🏠 Casa non impostata: cerca il tuo indirizzo e tocca 🏠 accanto al risultato';
+  const b = $('homeReset'); if (b) b.onclick = () => { store.set('home', null); paintHome(); $('q').focus(); toast('Cerca il tuo indirizzo e tocca 🏠 accanto al risultato giusto', 4000); }; }
 $('btnHome').onclick = () => {
   const h = store.get('home', null);
-  if (h) startNav(h);
-  else navigator.geolocation.getCurrentPosition(p => { store.set('home', { title: 'Casa', sub: 'salvata qui', lat: p.coords.latitude, lon: p.coords.longitude }); toast('🏠 Casa salvata qui: la prossima volta ti ci porto'); },
-    () => toast('GPS non disponibile'), { enableHighAccuracy: true });
+  if (h) startNav(h); else { toast('Cerca il tuo indirizzo e tocca 🏠 accanto al risultato giusto', 4000); $('q').focus(); }
 };
-$('btnNav').onclick = () => { blip(); paintOpts(); $('q').value = ''; paintResults([]); show('search'); setTimeout(() => $('q').focus(), 200); };
+$('btnNav').onclick = () => { blip(); paintOpts(); paintHome(); $('q').value = ''; paintResults([]); show('search'); setTimeout(() => $('q').focus(), 200); };
 
 /* ── percorso ──────────────────────────────────────────── */
 async function getRoute(from, to) {
   const pano = store.get('pano', false), noHw = store.get('noHw', false);
   const body = {
-    locations: [{ lat: from.lat, lon: from.lon, heading: Math.round(NAV.heading), heading_tolerance: 60 }, { lat: to.lat, lon: to.lon }],
+    locations: [{ lat: from.lat, lon: from.lon, heading: Math.round(NAV.heading), heading_tolerance: 60 },
+      ...NAV.stops.map(s => ({ lat: s.lat, lon: s.lon, type: 'break' })), { lat: to.lat, lon: to.lon }],
     costing: 'motorcycle',
     costing_options: { motorcycle: { use_highways: noHw ? 0 : pano ? 0.15 : 1, use_tolls: pano || noHw ? 0.1 : 0.5, use_trails: 0, use_ferry: 0.2, shortest: false } },
     directions_options: { units: 'kilometers', language: 'it-IT' }
   };
   const r = await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(body))}`);
   if (!r.ok) throw new Error('percorso non trovato');
-  const leg = (await r.json()).trip.legs[0];
-  const pts = decode6(leg.shape), cum = [0];
+  const trip = (await r.json()).trip, pts = [], man = [];
+  trip.legs.forEach((leg, li) => {
+    const lp = decode6(leg.shape), off = pts.length ? pts.length - 1 : 0;
+    pts.push(...(pts.length ? lp.slice(1) : lp));
+    leg.maneuvers.forEach(m => {
+      const last = li < trip.legs.length - 1 && [4, 5, 6].includes(m.type);
+      man.push({ ...m, begin_shape_index: m.begin_shape_index + off, stop: last,
+        instruction: last ? `Tappa: ${NAV.stops[li]?.title || 'tappa'}` : m.instruction });
+    });
+  });
+  const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] }));
-  return { pts, cum, man: leg.maneuvers, total: cum[cum.length - 1], time: leg.summary.time };
+  return { pts, cum, man, total: cum[cum.length - 1], time: trip.summary.time };
 }
 function drawRoute2() {
   const m = NAV.map; if (!m || !NAV.route) return;
   const put = () => {
     m.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: NAV.route.pts.map(p => [p[1], p[0]]) } });
-    m.getSource('dest').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: [NAV.dest.lon, NAV.dest.lat] } });
+    m.getSource('dest').setData({ type: 'FeatureCollection', features: [NAV.dest, ...NAV.stops].map(d => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lon, d.lat] } })) });
   };
   m.isStyleLoaded() ? put() : m.once('load', put);
 }
@@ -143,8 +155,9 @@ async function routeFrom(pos, quiet) {
   try {
     NAV.route = await getRoute(pos, NAV.dest); NAV.idx = 0; NAV.man = 0; NAV.said = {}; NAV.off = 0;
     drawRoute2(); updateNav(pos);
-    if (!quiet) { const km = (NAV.route.total / 1000).toFixed(1); speak(`Percorso calcolato: ${km} chilometri verso ${NAV.dest.title}. ${NAV.route.man[0]?.verbal_pre_transition_instruction || ''}`); }
-    else speak('Percorso ricalcolato.');
+    if (!NAV.muted) { if (!quiet) speak(`Percorso calcolato: ${(NAV.route.total / 1000).toFixed(1)} chilometri verso ${NAV.dest.title}.`); else speak('Percorso ricalcolato.'); }
+    else if (quiet) toast('↻ Percorso ricalcolato');
+    if (typeof onRouteReady === 'function') onRouteReady();
   } catch (e) { toast('Percorso non disponibile: ' + e.message); $('navInstr').textContent = 'Percorso non disponibile, riprovo…'; }
 }
 
@@ -185,7 +198,11 @@ function updateNav(pos) {
     if (dist < early && dist > late * 2 && !NAV.said[key + 'a'] && M.verbal_transition_alert_instruction) { NAV.said[key + 'a'] = 1; speak(`Tra ${fmtD(dist).replace(' m', ' metri').replace(' km', ' chilometri')}, ${M.verbal_transition_alert_instruction}`); }
     if (dist <= late && !NAV.said[key + 'p']) { NAV.said[key + 'p'] = 1; speak(M.verbal_pre_transition_instruction || M.instruction); }
   }
-  if (left < 30 && !NAV.said.arr) { NAV.said.arr = 1; speak(`Sei arrivato: ${NAV.dest.title}.`); fanfare(); $('navInstr').textContent = 'Sei arrivato ♥'; $('navArrow').textContent = '🏁'; }
+  if (NAV.stops.length && hav(pos, NAV.stops[0]) < 45) {
+    const s0 = NAV.stops.shift(); toast(`📍 Tappa raggiunta: ${s0.title}`, 3500); bell(1320, 0, .3); bell(1760, .12, .4);
+    if (!NAV.muted) speak(`Tappa raggiunta: ${s0.title}.`);
+  }
+  if (left < 30 && !NAV.said.arr) { NAV.said.arr = 1; if (!NAV.muted) speak(`Sei arrivato: ${NAV.dest.title}.`); fanfare(); $('navInstr').textContent = 'Sei arrivato ♥'; $('navArrow').textContent = '🏁'; }
 }
 
 function onNavPos(p) {
@@ -196,7 +213,8 @@ function onNavPos(p) {
   NAV.pos = pos;
   const kmh = Math.round(NAV.speed * 3.6); $('navSpd').textContent = kmh;
   document.body.classList.toggle('moving', kmh > 5);
-  if (NAV.recording) onPos(p);                       // registra anche il giro (statistiche, cartolina)
+  if (NAV.recording) onPos(p);
+  if (typeof onNavTick === 'function') onNavTick(pos, kmh);                       // registra anche il giro (statistiche, cartolina)
   const m = initMap(pos);
   NAV.me.setLngLat([pos.lon, pos.lat]).setRotation(NAV.heading);
   if (NAV.follow) m.easeTo({ center: [pos.lon, pos.lat], bearing: NAV.heading, zoom: kmh > 90 ? 14.2 : kmh > 50 ? 15 : 16, pitch: 55, duration: 900, offset: [0, 120] });
@@ -204,8 +222,12 @@ function onNavPos(p) {
   else updateNav(pos);
 }
 
+function navActive() { return NAV.watch != null; }
+/* nuova destinazione o tappa mentre si naviga (co-pilota, gruppo) */
+function navSetDest(dest) { if (!navActive()) return startNav(dest); NAV.dest = dest; NAV.stops = []; if (NAV.pos) routeFrom(NAV.pos, true); }
+function navAddStop(stop) { if (!navActive()) return false; NAV.stops.push(stop); if (NAV.pos) routeFrom(NAV.pos, true); return true; }
 async function startNav(dest) {
-  NAV.dest = dest; NAV.route = null; NAV.pos = null; NAV.follow = true; NAV.said = {};
+  NAV.dest = dest; NAV.stops = []; NAV.route = null; NAV.pos = null; NAV.follow = true; NAV.said = {};
   const R = [dest, ...store.get('navRecent', []).filter(r => r.title !== dest.title)].slice(0, 8); store.set('navRecent', R);
   audio(); jingle(); await askSensors();
   show('nav'); $('navInstr').textContent = 'Cerco il GPS…'; $('navDist').textContent = '—';
@@ -226,7 +248,9 @@ function endNav() {
 }
 
 /* pulsanti */
-$('navMute').onclick = () => { NAV.muted = !NAV.muted; $('navMute').textContent = NAV.muted ? '🔇' : '🔊'; if (NAV.muted) speechSynthesis.cancel(); };
+$('navMute').textContent = NAV.muted ? '🔇' : '🔊';
+$('navMute').onclick = () => { NAV.muted = !NAV.muted; store.set('voiceNav', !NAV.muted); $('navMute').textContent = NAV.muted ? '🔇' : '🔊';
+  toast(NAV.muted ? '🔇 Indicazioni vocali spente' : '🔊 Indicazioni vocali accese'); if (NAV.muted) speechSynthesis.cancel(); };
 $('navOver').onclick = () => {
   if (!NAV.route || !NAV.map) return;
   NAV.follow = !NAV.follow;
@@ -242,6 +266,6 @@ async function geocodeText(t) {
 }
 $('coGo').onclick = async () => {
   $('coCard').classList.remove('on'); if (!coDestNow) return;
-  try { const d = await geocodeText(coDestNow); speak(`Si parte per ${d.title}`); startNav(d); }
+  try { const d = await geocodeText(coDestNow); startNav(d); }
   catch { toast('Non trovo il luogo: apro Google Maps'); openNav(coDestNow); }
 };

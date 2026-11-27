@@ -164,7 +164,8 @@ async function startRide() {
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   const url = $('radioSel').value, r = $('radio');
-  if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text;
+  if (url === 'spotify') { if (typeof spotStart === 'function') spotStart(); }
+  else if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text;
     fetch(NTFY + coId(), { method: 'POST', body: JSON.stringify({ type: 'radio', url, name: $('radioSel').selectedOptions[0].text }) }).catch(() => {}); }
   show('ride'); setTitle(); tick = setInterval(hudTick, 250);
   toast('Calibrato: tieni la moto dritta per 2 secondi');
@@ -623,13 +624,15 @@ function listenCo() {
     if (m.event !== 'message' || !m.message) return;
     let d; try { d = JSON.parse(m.message); } catch { d = { type: 'msg', text: m.message }; }
     if (Date.now() / 1000 - (m.time || 0) > 120) return;          // ignora messaggi vecchi
-    if (d.type === 'dest') {
+    if (d.type === 'dest' || d.type === 'stop') {
+      bell(1320, 0, .3); bell(1760, .12, .4);
+      if (typeof coIncoming === 'function' && coIncoming(d)) return;   // gestito dal navigatore (in tempo reale)
       coDestNow = d.text; $('coDest').textContent = d.text; $('coCard').classList.add('on');
-      bell(1320, 0, .3); bell(1760, .12, .4); speak(`Cristiana ha impostato la destinazione: ${d.text}`);
       if (ride) { ride.coDest = d.text; }
-    } else if (d.type === 'radio') { /* messaggio per la co-pilota */
+    } else if (d.type === 'spot') { if (typeof spotRemote === 'function') spotRemote(d.cmd);
+    } else if (d.type === 'radio' || d.type === 'status' || d.type === 'np') { /* messaggi per la co-pilota */
     } else if (d.type === 'msg') {
-      bell(1568, 0, .3); toast('♥ ' + d.text, 4000); speak(d.text);
+      bell(1568, 0, .3); toast('♥ ' + d.text, 5000); if (store.get('voiceNav', false)) speak(d.text);
     }
   };
 }

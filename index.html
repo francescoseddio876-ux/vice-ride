@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <title>VICE RIDE</title>
 </head>
 <body>
@@ -39,6 +39,7 @@
     <button class="tile" id="btnIcom">🎧<b>Interfono</b></button>
     <button class="tile" id="btnSpot">🎵<b>Spotify</b></button>
     <button class="tile" id="btnGrp">👥<b>Gruppo</b></button>
+    <button class="tile" id="btnVox">📡<b>Canale voce</b></button>
   </div>
   <div class="row">
     <label class="sel">📻 Radio
@@ -54,7 +55,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v6 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v7 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -203,8 +204,34 @@
   <button class="big pink" id="btnGrpNew">Crea un gruppo</button>
   <button class="big teal" id="btnGrpShare">Invita gli amici</button>
   <button class="big" id="btnGrpLeave">Esci dal gruppo</button>
-  <p class="note">Le posizioni vengono condivise solo mentre navighi o registri un giro, su un canale ntfy.sh con codice segreto: le vede chi ha il link del gruppo.</p>
+  <p class="note">Posizioni aggiornate ogni 2 secondi, solo mentre navighi o registri un giro. Viaggiano cifrate su un server pubblico: le legge solo chi ha il link del gruppo.</p>
   <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- CANALE VOCE -->
+<section id="vox" class="screen">
+  <h2>📡 CANALE VOCE</h2>
+  <div class="item"><span>Canale</span><b id="vxState">spento</b></div>
+  <div id="vxList"></div>
+  <div id="vxOff">
+    <button class="big pink" id="vxNet">🎙 Entra nel canale del gruppo</button>
+    <p class="note">Con internet: tutti quelli del tuo gruppo 👥 che entrano si sentono tra loro.</p>
+    <h3>📶 SENZA INTERNET</h3>
+    <p class="note">Tutti collegati alla stessa rete Wi-Fi, per esempio l'hotspot di un telefono. Distanza massima: qualche decina di metri.</p>
+    <div class="row"><button class="big teal" id="vxHost">Crea canale</button><button class="big" id="vxJoin">Unisciti</button></div>
+  </div>
+  <div id="vxOn">
+    <button class="big pink" id="vxMute">🎙</button>
+    <button class="big teal" id="vxLanAdd">📷 Aggiungi persona</button>
+    <button class="big teal" id="vxLanAns">📷 Leggi risposta</button>
+    <button class="big" id="vxEnd">Esci dal canale</button>
+  </div>
+  <div id="vxQR"></div>
+  <div id="vxCamBox"><video id="vxCam" muted playsinline></video>
+    <div class="row"><input id="vxPaste" class="txt" placeholder="…oppure incolla il codice"><button class="big" id="vxPasteGo">OK</button></div>
+    <button class="link" id="vxCamX">annulla</button></div>
+  <p class="note">La voce passa dall'interfono collegato al telefono. Tieni lo schermo acceso: con l'app chiusa iPhone ferma il microfono.</p>
+  <button class="link" id="vxBack">← indietro</button>
 </section>
 
 <!-- RICERCA DESTINAZIONE -->
@@ -235,7 +262,7 @@
     <div class="spdBox"><small>KM/H</small><b id="navSpd">0</b></div>
   </div>
   <div class="navBtns">
-    <button id="navMute">🔊</button><button id="navOver">🗺</button><button id="navRec">⏺</button><button id="navEnd">✕</button>
+    <button id="navVox">📡</button><button id="navMute">🔊</button><button id="navOver">🗺</button><button id="navRec">⏺</button><button id="navEnd">✕</button>
   </div>
 </section>
 
@@ -246,8 +273,13 @@
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=6"></script>
-<script src="nav.js?v=6"></script>
-<script src="social.js?v=6"></script>
+<script src="app.js?v=7"></script>
+<script src="nav.js?v=7"></script>
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script src="rt.js?v=7"></script>
+<script src="social.js?v=7"></script>
+<script src="voice.js?v=7"></script>
 </body>
 </html>

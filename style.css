@@ -188,3 +188,15 @@ body.moving .navBtns{opacity:.3}
 .buddy span{margin-top:3px;padding:2px 7px;border-radius:8px;background:rgba(26,16,51,.9);color:#fff;font:700 12px system-ui;white-space:nowrap}
 #spAcc{width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px}
 #spAcc ol{text-align:left;line-height:1.45;padding-left:20px;margin:0}
+/* ── v7: canale voce ── */
+#vxList{width:100%;max-width:440px;display:flex;flex-direction:column;gap:6px}
+#vxList .item.talk{border-color:#2de2e6;box-shadow:0 0 18px rgba(45,226,230,.7)}
+#vxOff,#vxOn{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#vxOff h3{text-align:center;color:#ffd166;margin-top:6px}
+#vxQR{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qrBox{background:#fff;padding:10px;border-radius:14px;width:min(86vw,380px)}
+.qrBox svg{width:100%;height:auto;display:block}
+#vxCamBox{display:none;width:100%;max-width:440px;flex-direction:column;gap:8px;align-items:center}
+#vxCamBox.on{display:flex}
+#vxCam{width:100%;border-radius:16px;border:2px solid #2de2e6}
+#navVox.live{background:#ff5fa2}

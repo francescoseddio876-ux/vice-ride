@@ -53,40 +53,42 @@ const myName = () => store.get('myName', '') || 'Pilota';
   if (g && /^viceride-g-[0-9a-z]+$/.test(g)) { store.set('grp', g); history.replaceState(null, '', location.pathname); setTimeout(() => { show('grp'); paintGrp(); if (!store.get('myName', '')) { toast('Scrivi il tuo nome per il gruppo', 3500); $('myName').focus(); } }, 300); }
 })();
 
-function grpListen() {
-  try { G.es?.close(); } catch {} G.es = null;
-  if (!grpId()) return;
-  G.es = new EventSource(NTFY + grpId() + '/sse');
-  G.es.onopen = () => { $('grpState').textContent = 'collegato ✓'; post(grpId(), { type: 'hello', id: uid, name: myName() }); };
-  G.es.onerror = () => { $('grpState').textContent = 'riconnessione…'; };
-  G.es.onmessage = e => {
-    let m, d; try { m = JSON.parse(e.data); d = JSON.parse(m.message || '{}'); } catch { return; }
-    if (m.event !== 'message' || d.id === uid || Date.now() / 1000 - (m.time || 0) > 300) return;
-    const mem = G.members[d.id] = { ...(G.members[d.id] || {}), name: d.name || 'Pilota', seen: Date.now() };
-    if (d.type === 'hello') { toast(`👥 ${mem.name} è nel gruppo`); if (NAV.dest && navActive()) grpSendDest(); }
-    if (d.type === 'pos') { Object.assign(mem, { lat: d.lat, lon: d.lon, kmh: d.kmh }); grpMarker(d.id); }
-    if (d.type === 'dest' && d.dest) {
-      bell(1320, 0, .3); bell(1760, .12, .4);
-      if (navActive()) { if (NAV.dest && hav(NAV.dest, d.dest) < 80) return; G.fromGroup = true; navSetDest(d.dest); toast(`👥 ${mem.name}: si va a ${d.dest.title}`, 5000); }
-      else { G.pending = d.dest; $('coDest').textContent = `${mem.name}: ${d.dest.title}`; $('coCard').classList.add('on'); }
-    }
-    if (d.type === 'bye') { delete G.members[d.id]; G.markers[d.id]?.remove(); delete G.markers[d.id]; }
-    paintGrp();
-  };
-}
-function grpSendDest() { if (grpId() && NAV.dest) post(grpId(), { type: 'dest', id: uid, name: myName(), dest: { title: NAV.dest.title, sub: NAV.dest.sub || '', lat: NAV.dest.lat, lon: NAV.dest.lon } }); }
+function grpListen() { if (grpId()) rtJoin(grpId()); else rtLeave(); paintGrp(); }
+RT.on('_state', st => { $('grpState').textContent = st === 'ok' ? 'in tempo reale ✓' : 'riconnessione…';
+  if (st === 'ok') { rtPub('hello', { type: 'hello' }); if (NAV.dest && navActive()) grpSendDest(); } });
+const member = d => (G.members[d.id] = { ...(G.members[d.id] || {}), name: d.name || 'Pilota', seen: Date.now() });
+RT.on('hello', d => { const m = member(d); if (Date.now() - d.ts < 60000) toast(`👥 ${m.name} è nel gruppo`); rtPub('here', { type: 'here' }); paintGrp(); });
+RT.on('here', d => { member(d); paintGrp(); });
+RT.on('pos', d => { const m = member(d); Object.assign(m, { lat: d.lat, lon: d.lon, kmh: d.kmh, hd: d.hd }); grpMarker(d.id); });
+RT.on('dest', d => {
+  if (!d.dest || Date.now() - d.ts > 6 * 3600e3) return;     // destinazioni vecchie (di un'altra uscita) ignorate
+  const m = member(d); bell(1320, 0, .3); bell(1760, .12, .4);
+  if (navActive()) { if (NAV.dest && hav(NAV.dest, d.dest) < 80) return; G.fromGroup = true; navSetDest(d.dest); toast(`👥 ${m.name}: si va a ${d.dest.title}`, 5000); }
+  else { G.pending = d.dest; $('coDest').textContent = `${m.name}: ${d.dest.title}`; $('coCard').classList.add('on'); }
+  paintGrp();
+});
+RT.on('bye', d => { delete G.members[d.id]; G.markers[d.id]?.remove(); delete G.markers[d.id]; paintGrp(); });
+function grpSendDest() { if (grpId() && NAV.dest) rtPub('dest', { type: 'dest', dest: { title: NAV.dest.title, sub: NAV.dest.sub || '', lat: NAV.dest.lat, lon: NAV.dest.lon } }, true); }
 function grpOnRoute() { if (G.fromGroup) { G.fromGroup = false; return; } if (!G.sentFor || hav(G.sentFor, NAV.dest) > 80) { G.sentFor = { lat: NAV.dest.lat, lon: NAV.dest.lon }; grpSendDest(); } }
-function grpSendPos(pos, kmh) {
-  if (!grpId() || Date.now() - G.lastPos < 15000) return;
+function grpSendPos(pos, kmh) {            // in tempo reale: ogni 2 secondi
+  if (!grpId() || Date.now() - G.lastPos < 2000) return;
   G.lastPos = Date.now();
-  post(grpId(), { type: 'pos', id: uid, name: myName(), lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5), kmh });
+  rtPub('pos', { type: 'pos', lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6), kmh, hd: Math.round(NAV.heading || 0) });
 }
+/* marcatori che scorrono fluidi tra un aggiornamento e l'altro */
 function grpMarker(id) {
-  const mem = G.members[id]; if (!NAV.map || mem.lat == null) return;
+  const mem = G.members[id]; if (!NAV.map || !mem || mem.lat == null) return;
   let mk = G.markers[id];
-  if (!mk) { const el = document.createElement('div'); el.className = 'buddy'; mk = G.markers[id] = new maplibregl.Marker({ element: el }).setLngLat([mem.lon, mem.lat]).addTo(NAV.map); }
+  if (!mk) { const el = document.createElement('div'); el.className = 'buddy'; mk = G.markers[id] = new maplibregl.Marker({ element: el }).setLngLat([mem.lon, mem.lat]).addTo(NAV.map); mk._to = [mem.lon, mem.lat]; }
   mk.getElement().innerHTML = `<i></i><span>${esc(mem.name)}${mem.kmh != null ? ' · ' + mem.kmh : ''}</span>`;
-  mk.setLngLat([mem.lon, mem.lat]);
+  const cur = mk.getLngLat(); mk._from = [cur.lng, cur.lat]; mk._to = [mem.lon, mem.lat]; mk._t0 = performance.now();
+  if (!G.anim) G.anim = requestAnimationFrame(grpAnim);
+}
+function grpAnim(now) {
+  let more = false;
+  Object.values(G.markers).forEach(mk => { if (!mk._t0) return; const k = Math.min(1, (now - mk._t0) / 1900);
+    mk.setLngLat([mk._from[0] + (mk._to[0] - mk._from[0]) * k, mk._from[1] + (mk._to[1] - mk._from[1]) * k]); if (k < 1) more = true; else mk._t0 = 0; });
+  G.anim = more ? requestAnimationFrame(grpAnim) : 0;
 }
 function onNavTick(pos, kmh) { grpSendPos(pos, kmh); sendStatus(false); }
 const _onPos = onPos;           // anche dal cruscotto (giro senza navigatore) gli amici ti vedono
@@ -94,13 +96,13 @@ onPos = function (p) { _onPos(p); if (!navActive() && p.coords.accuracy <= 60) g
 
 function paintGrp() {
   const g = grpId(); $('myName').value = store.get('myName', '');
-  $('grpState').textContent = g ? (G.es ? $('grpState').textContent.replace('nessuno', 'collegato ✓') : 'collegamento…') : 'nessuno';
+  if (!g) $('grpState').textContent = 'nessuno'; else if (!RT.ok) $('grpState').textContent = 'collegamento…';
   $('btnGrpShare').style.display = $('btnGrpLeave').style.display = g ? '' : 'none';
   $('btnGrpNew').textContent = g ? 'Crea un gruppo nuovo' : 'Crea un gruppo';
   const now = Date.now(), here = NAV.pos || store.get('park', null);
   Object.entries(G.members).forEach(([id, m]) => { if (now - m.seen > 600000) { delete G.members[id]; G.markers[id]?.remove(); delete G.markers[id]; } });
   $('grpMembers').innerHTML = [`<div class="item"><span>🏍 ${esc(myName())} <small>tu</small></span><b>✓</b></div>`,
-    ...Object.values(G.members).map(m => `<div class="item"><span>🏍 ${esc(m.name)}<small>${Math.round((now - m.seen) / 1000) < 60 ? 'adesso' : Math.round((now - m.seen) / 60000) + ' min fa'}${m.kmh != null ? ' · ' + m.kmh + ' km/h' : ''}</small></span><b>${here && m.lat != null ? (hav(here, m) / 1000).toFixed(1) + ' km' : '·'}</b></div>`)].join('');
+    ...Object.values(G.members).map(m => `<div class="item"><span>🏍 ${esc(m.name)}<small>${Math.round((now - m.seen) / 1000) < 20 ? 'live' : Math.round((now - m.seen) / 1000) < 60 ? 'adesso' : Math.round((now - m.seen) / 60000) + ' min fa'}${m.kmh != null ? ' · ' + m.kmh + ' km/h' : ''}</small></span><b>${here && m.lat != null ? (hav(here, m) / 1000).toFixed(1) + ' km' : '·'}</b></div>`)].join('');
 }
 $('btnGrp').onclick = () => { blip(); paintGrp(); show('grp'); };
 $('myName').onchange = e => { store.set('myName', e.target.value.trim().slice(0, 16)); paintGrp(); };
@@ -112,10 +114,10 @@ $('btnGrpShare').onclick = async () => {
   const text = `🏍 Uscita in moto con ${myName()}: apri il link con VICE RIDE e vedrai dove andiamo e dove siamo.`;
   try { if (navigator.share) await navigator.share({ title: 'VICE RIDE · Gruppo', text, url: grpLink() }); else { await navigator.clipboard.writeText(grpLink()); toast('Link del gruppo copiato'); } } catch {}
 };
-$('btnGrpLeave').onclick = () => { post(grpId(), { type: 'bye', id: uid, name: myName() }); store.set('grp', ''); grpListen(); Object.values(G.markers).forEach(m => m.remove()); G.markers = {}; G.members = {}; paintGrp(); toast('Sei uscito dal gruppo'); };
+$('btnGrpLeave').onclick = async () => { await rtPub('bye', { type: 'bye' }); store.set('grp', ''); grpListen(); Object.values(G.markers).forEach(m => m.remove()); G.markers = {}; G.members = {}; paintGrp(); toast('Sei uscito dal gruppo'); };
 { const prev = $('coGo').onclick; $('coGo').onclick = e => { if (G.pending) { const d = G.pending; G.pending = null; G.fromGroup = true; $('coCard').classList.remove('on'); startNav(d); } else prev(e); }; }
 { const prevX = $('coX').onclick; $('coX').onclick = e => { G.pending = null; prevX(e); }; }
-setInterval(() => { if ($('grp').classList.contains('on')) paintGrp(); Object.keys(G.markers).forEach(grpMarker); }, 10000);
+setInterval(() => { if ($('grp').classList.contains('on')) paintGrp(); }, 3000);
 if (!cpParam) grpListen();
 
 /* ══ 3. SPOTIFY COLLEGATO AL TUO PROFILO (Web API, OAuth PKCE) ══ */

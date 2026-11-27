@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VICE RIDE">
+<meta name="theme-color" content="#1a1033">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>VICE RIDE</title>
+</head>
+<body>
+<div id="bg"><div class="sun"></div><div class="grid"></div></div>
+
+<!-- MENU -->
+<section id="menu" class="screen on">
+  <header class="brand"><span class="vice">VICE</span><span class="ride">RIDE</span></header>
+  <div class="sub">KAWASAKI NINJA 1000SX · OCEAN DRIVE '86</div>
+  <button class="big pink" id="btnStart">▶ INIZIA GIRO</button>
+  <div class="row">
+    <button class="tile" id="btnPark">📍<b>Dov'è la moto</b></button>
+    <button class="tile" id="btnLog">📼<b>Storico</b></button>
+    <button class="tile" id="btnTrophy">🏆<b>Trofei</b></button>
+  </div>
+  <div class="row">
+    <label class="sel">📻 Radio
+      <select id="radioSel">
+        <option value="">Spenta</option>
+        <option value="https://stream.nightride.fm/nightride.mp3">FM 86.0 Nightride</option>
+        <option value="https://stream.nightride.fm/chillsynth.mp3">FM 88.4 Chillsynth</option>
+        <option value="https://stream.nightride.fm/darksynth.mp3">FM 91.7 Darksynth</option>
+        <option value="https://stream.nightride.fm/spacesynth.mp3">FM 94.2 Spacesynth</option>
+        <option value="https://ice1.somafm.com/u80s-128-mp3">FM 98.6 Underground 80s</option>
+      </select>
+    </label>
+  </div>
+  <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
+  <div class="ver">v1 · <span id="gpsState">GPS non attivo</span></div>
+</section>
+
+<!-- GIRO -->
+<section id="ride" class="screen">
+  <div class="hud-top">
+    <div id="stars">☆☆☆☆☆</div>
+    <div id="clock">--:--</div>
+  </div>
+  <div class="speed"><span id="spd">0</span><small>KM/H</small></div>
+  <div class="lean">
+    <canvas id="leanC" width="600" height="300"></canvas>
+    <div class="leanTxt"><span id="leanL">0°</span><b id="leanNow">0°</b><span id="leanR">0°</span></div>
+  </div>
+  <div class="stats">
+    <div><small>KM</small><b id="km">0.0</b></div>
+    <div><small>TEMPO</small><b id="tm">0:00</b></div>
+    <div><small>MEDIA</small><b id="avg">0</b></div>
+  </div>
+  <canvas id="trace" width="600" height="260"></canvas>
+  <div id="radioNow"></div>
+  <button class="hold" id="btnStop"><span>TIENI PREMUTO PER FINIRE</span><i id="holdBar"></i></button>
+  <div id="moving">IN MARCIA · SOLO SGUARDO</div>
+</section>
+
+<!-- FINE GIRO -->
+<section id="done" class="screen">
+  <div class="mission">MISSIONE COMPIUTA</div>
+  <div class="cash" id="cash">+$0</div>
+  <div class="dtitle" id="dTitle"></div>
+  <canvas id="doneTrace" width="700" height="420"></canvas>
+  <div class="grid2" id="dStats"></div>
+  <div id="newTrophies"></div>
+  <button class="big pink" id="btnDoneOk">OK</button>
+</section>
+
+<!-- DOV'È LA MOTO -->
+<section id="park" class="screen">
+  <h2>📍 DOV'È LA MOTO</h2>
+  <canvas id="radar" width="600" height="600"></canvas>
+  <div class="pinfo" id="pInfo">Nessun parcheggio salvato</div>
+  <button class="big teal" id="btnMaps">Indicazioni a piedi</button>
+  <button class="big" id="btnSavePark">Salva qui il parcheggio</button>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- STORICO -->
+<section id="log" class="screen">
+  <h2>📼 STORICO GIRI</h2>
+  <div id="logList"></div>
+  <button class="big" id="btnExport">Esporta per il Mac</button>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- TROFEI -->
+<section id="trophy" class="screen">
+  <h2>🏆 TROFEI</h2>
+  <div id="trophyList"></div>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<div id="toast"></div>
+<audio id="radio" preload="none" playsinline></audio>
+<script src="app.js"></script>
+</body>
+</html>

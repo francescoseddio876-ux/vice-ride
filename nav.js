@@ -95,20 +95,22 @@ function lineOf(f) {
 const ESRI = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates';
 async function civici(q, near) {
   try {
-    const r = await fetch(`${ESRI}?f=json&forStorage=false&maxLocations=5&countryCode=ITA&outFields=Addr_type,StAddr,City,Region,Postal&location=${near.lon},${near.lat}&SingleLine=${encodeURIComponent(q)}`);
-    return ((await r.json()).candidates || []).filter(c => c.score >= 85 && /PointAddress|StreetAddress|Subaddress/.test(c.attributes.Addr_type))
+    const r = await fetch(`${ESRI}?f=json&forStorage=false&maxLocations=5&countryCode=ITA&outFields=Addr_type,StAddr,City,Region,Postal&SingleLine=${encodeURIComponent(q)}`);
+    const C = ((await r.json()).candidates || []).filter(c => c.score >= 85 && /PointAddress|StreetAddress|Subaddress/.test(c.attributes.Addr_type));
+    const d = c => hav(near, { lat: c.location.y, lon: c.location.x });
+    return C.sort((a, b) => (b.score - a.score) || (d(a) - d(b)))
       .map(c => ({ geometry: { coordinates: [c.location.x, c.location.y] }, properties: { name: c.attributes.StAddr || c.address.split(',')[0], city: [c.attributes.Postal, c.attributes.City].filter(Boolean).join(' '), state: '📍 civico' } }));
   } catch { return []; }
 }
 async function search(q) {
   const near = NAV.pos || store.get('park', null) || { lat: 41.0856, lon: 14.2563 };
-  const num = /(^|[\s,])\d+\s*[a-zA-Z]?(\/\w+)?([\s,]|$)/.test(q.replace(/^\s*\d+/, ''));   // c'è un numero civico (non all'inizio: "Via 4 Novembre")
+  const num = (q.replace(/^\s*\d+/, '').match(/(?:^|[\s,])(\d+)\s*[a-zA-Z]?(?:\/\w+)?(?=[\s,]|$)/) || [])[1];   // numero civico (non all'inizio: "4 Novembre")
   const [ph, es] = await Promise.all([
     fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=7&lat=${near.lat}&lon=${near.lon}`).then(r => r.json()).then(j => j.features || []).catch(() => []),
     num ? civici(q, near) : Promise.resolve([])]);
-  const exact = ph.filter(f => f.properties.housenumber);
+  const exact = ph.filter(f => num && parseInt(f.properties.housenumber) === +num);
   return [...exact, ...es.filter(e => !exact.some(f => hav({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, { lat: e.geometry.coordinates[1], lon: e.geometry.coordinates[0] }) < 40)),
-    ...ph.filter(f => !f.properties.housenumber)].slice(0, 9);
+    ...ph.filter(f => !exact.includes(f))].slice(0, 9);
 }
 function paintResults(list) {
   const R = store.get('navRecent', []);

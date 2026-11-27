@@ -12,7 +12,8 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=4">
 <title>VICE RIDE</title>
 </head>
 <body>
@@ -23,6 +24,7 @@
   <header class="brand"><span class="vice">VICE</span><span class="ride">RIDE</span></header>
   <div class="sub">KAWASAKI NINJA 1000SX · OCEAN DRIVE '86</div>
   <button class="big pink" id="btnStart">▶ INIZIA GIRO</button>
+  <button class="big teal" id="btnNav">🗺 NAVIGA</button>
   <div class="row">
     <button class="tile" id="btnPark">📍<b>Dov'è la moto</b></button>
     <button class="tile" id="btnLog">📼<b>Storico</b></button>
@@ -50,7 +52,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v3 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v4 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -180,12 +182,45 @@
   <p class="note">I messaggi arrivano in cuffia a Francesco con la voce del telefono.</p>
 </section>
 
+<!-- RICERCA DESTINAZIONE -->
+<section id="search" class="screen">
+  <h2>🗺 DOVE ANDIAMO?</h2>
+  <input id="q" placeholder="Indirizzo, città, luogo…" autocomplete="off" enterkeyhint="search">
+  <div class="row">
+    <button class="tile toggle" id="btnPano">🌀<b>Strade panoramiche</b></button>
+    <button class="tile toggle" id="btnNoHw">🚫<b>No autostrade</b></button>
+    <button class="tile" id="btnHome">🏠<b>Casa</b></button>
+  </div>
+  <div id="results"></div>
+  <button class="link" data-back>← indietro</button>
+</section>
+
+<!-- NAVIGAZIONE -->
+<section id="nav" class="screen">
+  <div id="map"></div>
+  <div class="navTop" id="navTop">
+    <div class="navArrow" id="navArrow">↑</div>
+    <div class="navTxt"><b id="navDist">—</b><span id="navInstr">Calcolo il percorso…</span></div>
+  </div>
+  <div class="navNext" id="navNext"></div>
+  <div class="navBottom">
+    <div><small>ARRIVO</small><b id="navEta">--:--</b></div>
+    <div><small>MANCANO</small><b id="navLeft">—</b></div>
+    <div class="spdBox"><small>KM/H</small><b id="navSpd">0</b></div>
+  </div>
+  <div class="navBtns">
+    <button id="navMute">🔊</button><button id="navOver">🗺</button><button id="navRec">⏺</button><button id="navEnd">✕</button>
+  </div>
+</section>
+
 <!-- carta destinazione sul cruscotto -->
 <div id="coCard"><div class="coT">📍 DA CRISTIANA</div><div class="coD" id="coDest"></div>
   <div class="coB"><button id="coGo">▶ NAVIGA</button><button id="coX">✕</button></div></div>
 
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
-<script src="app.js?v=3"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js?v=4"></script>
+<script src="nav.js?v=4"></script>
 </body>
 </html>

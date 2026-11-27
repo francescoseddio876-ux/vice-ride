@@ -36,13 +36,13 @@ if (cpParam) {
     const es = new EventSource(NTFY + cpParam + '/sse');
     es.onmessage = e => { try { const m = JSON.parse(e.data); const d = JSON.parse(m.message || '{}');
       if (d.type === 'status') { $('cpStatus').style.display = ''; $('cpStatus').innerHTML = `<span>🏍 ${esc(d.text)}</span>`; }
-      if (d.type === 'np') { $('cpSpotBox').classList.add('on'); $('cpNP').textContent = d.text ? '🎵 ' + d.text : '🎵 Spotify in pausa'; }
+      if (d.type === 'np') { $('cpSpotBox').classList.add('on'); $('cpNP').innerHTML = (d.img ? `<img src="${esc(d.img)}" alt="">` : '') + esc(d.text ? '🎵 ' + d.text : '🎵 Spotify in pausa'); }
     } catch {} };
   } catch {}
 }
 
 /* ══ 2. USCITA DI GRUPPO ════════════════════════════════════ */
-const uid = store.get('uid', '') || (() => { const u = crypto.getRandomValues(new Uint32Array(2)).join('').slice(0, 12); store.set('uid', u); return u; })();
+const uid = new URLSearchParams(location.search).get('devuid') || store.get('uid', '') || (() => { const u = crypto.getRandomValues(new Uint32Array(2)).join('').slice(0, 12); store.set('uid', u); return u; })();
 const G = { es: null, members: {}, markers: {}, lastPos: 0, pending: null, fromGroup: false };
 const grpId = () => store.get('grp', '');
 const grpLink = () => `${location.origin}${location.pathname}?gruppo=${grpId()}`;
@@ -185,18 +185,42 @@ function spotRemote(cmd) { if (['next', 'prev', 'toggle'].includes(cmd) && store
 async function spNow() {
   try {
     const st = await sp('/me/player/currently-playing');
-    const t = st?.item ? `${st.item.name} — ${(st.item.artists || []).map(a => a.name).join(', ')}` : '';
-    const txt = st?.is_playing && t ? t : '';
-    $('spNP').textContent = txt ? '▶ ' + txt : (t ? '⏸ ' + t : 'Niente in riproduzione');
-    if (ride && $('radioSel').value === 'spotify') $('radioNow').textContent = txt ? '🎵 ' + txt : '🎵 Spotify in pausa';
-    if (txt !== SP.np) { SP.np = txt; post(coId(), { type: 'np', text: txt }); }
+    const it = st?.item, art = (it?.artists || []).map(a => a.name).join(', '), img = spImg(it?.album, 300);
+    const t = it ? `${it.name} — ${art}` : '', txt = st?.is_playing && t ? t : '';
+    $('spNP').innerHTML = it ? `${img ? `<img src="${esc(img)}" alt="">` : ''}<div><b>${esc(it.name)}</b><small>${esc(art)}</small><small>${st.is_playing ? '▶ in riproduzione' : '⏸ in pausa'}</small></div>` : '<div><small>Niente in riproduzione: cerca un brano qui sotto</small></div>';
+    $('spNP').classList.toggle('on', true);
+    if (ride && $('radioSel').value === 'spotify') $('radioNow').innerHTML = txt ? `${img ? `<img src="${esc(spImg(it.album, 64))}" alt="">` : ''}🎵 ${esc(txt)}` : '🎵 Spotify in pausa';
+    if (txt !== SP.np) { SP.np = txt; post(coId(), { type: 'np', text: txt, img: spImg(it?.album, 300) }); }
   } catch {}
 }
 function spotStart() {
   if (!store.get('spTok', null)) { toast('Collega prima il tuo Spotify (menu → Spotify)', 4000); return; }
   spPlay().catch(e => toast('Spotify: ' + e.message)); $('radioNow').textContent = '🎵 Spotify';
 }
-setInterval(() => { if (store.get('spTok', null) && (ride || navActive() || $('spot').classList.contains('on'))) spNow(); }, 15000);
+setInterval(() => { if (store.get('spTok', null) && (ride || navActive() || $('spot').classList.contains('on'))) spNow(); }, 8000);
+function spImg(album, size) { const I = album?.images || []; return (I.slice().sort((a, b) => Math.abs((a.width || 300) - size) - Math.abs((b.width || 300) - size))[0] || {}).url || ''; }
+
+/* ricerca brani, come nell'app Spotify (Spotify ora consente al massimo 10 risultati per tipo) */
+let spQT = 0;
+async function spSearch(q) {
+  const box = $('spRes');
+  if (q.length < 2) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="note">Cerco…</div>';
+  try {
+    const r = await sp(`/search?type=track,album,playlist&limit=10&q=${encodeURIComponent(q)}`);
+    const tr = (r.tracks?.items || []).filter(Boolean), al = (r.albums?.items || []).filter(Boolean).slice(0, 4), pl = (r.playlists?.items || []).filter(Boolean).slice(0, 4);
+    const row = (img, title, sub, attrs, q2) => `<div class="spRow" ${attrs}><img src="${esc(img)}" alt="" loading="lazy"><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>${q2 ? `<button class="spQ" ${q2}>＋</button>` : ''}<i>▶</i></div>`;
+    box.innerHTML = (tr.length ? '<h4>BRANI</h4>' : '') + tr.map(t => row(spImg(t.album, 64), t.name, `${t.artists.map(a => a.name).join(', ')} · ${t.album?.name || ''}`, `data-track="${esc(t.uri)}"`, `data-queue="${esc(t.uri)}"`)).join('')
+      + (al.length ? '<h4>ALBUM</h4>' : '') + al.map(a => row(spImg(a, 64), a.name, a.artists.map(x => x.name).join(', '), `data-ctx="${esc(a.uri)}"`)).join('')
+      + (pl.length ? '<h4>PLAYLIST</h4>' : '') + pl.map(p => row(spImg(p, 64), p.name, 'Playlist' + (p.owner?.display_name ? ' · ' + p.owner.display_name : ''), `data-ctx="${esc(p.uri)}"`)).join('')
+      || '<div class="note">Nessun risultato</div>';
+    box.querySelectorAll('[data-track]').forEach(e => e.onclick = () => spPlay({ uris: [e.dataset.track] }).then(() => toast('🎵 Parte!')).catch(er => toast('Spotify: ' + er.message)));
+    box.querySelectorAll('[data-ctx]').forEach(e => e.onclick = () => spPlay({ context_uri: e.dataset.ctx }).then(() => toast('🎵 Parte!')).catch(er => toast('Spotify: ' + er.message)));
+    box.querySelectorAll('[data-queue]').forEach(b => b.onclick = ev => { ev.stopPropagation();
+      sp('/me/player/queue?uri=' + encodeURIComponent(b.dataset.queue), { method: 'POST' }).then(() => toast('➕ Aggiunto in coda')).catch(er => toast('Spotify: ' + (er.status === 404 ? 'avvia prima la musica' : er.message))); });
+  } catch (e) { box.innerHTML = `<div class="note">Ricerca non riuscita: ${esc(e.message)}</div>`; }
+}
+$('spQ').oninput = () => { clearTimeout(spQT); spQT = setTimeout(() => spSearch($('spQ').value.trim()), 400); };
 
 async function spLists() {
   $('spLists').innerHTML = '<div class="note">Carico le tue playlist…</div>';
@@ -218,7 +242,7 @@ async function spLists() {
 }
 function paintSpot() {
   const cid = spCid(), tok = store.get('spTok', null);
-  $('spCtl').classList.toggle('on', !!tok); $('spNP').textContent = '';
+  $('spCtl').classList.toggle('on', !!tok); $('spNP').innerHTML = ''; $('spSearchBox').style.display = tok ? '' : 'none';
   if (!cid) {
     $('spAcc').innerHTML = `<ol class="steps">
       <li>Apri <b>developer.spotify.com/dashboard</b> col tuo account Spotify <b>Premium</b> e premi <b>Create app</b>.</li>

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <title>VICE RIDE</title>
 </head>
 <body>
@@ -55,7 +55,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v7 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v8 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -160,6 +160,7 @@
   <div id="spAcc"></div>
   <div class="np" id="spNP"></div>
   <div class="row" id="spCtl"><button class="tile" data-sp="prev">⏮</button><button class="tile" data-sp="toggle">⏯</button><button class="tile" data-sp="next">⏭</button></div>
+  <div id="spSearchBox"><input id="spQ" class="txt" placeholder="🔎 Cerca brani, artisti, album…" autocomplete="off" enterkeyhint="search"><div id="spRes"></div></div>
   <div id="spLists"></div>
   <h2 style="font-size:20px">IN DUE CON LA JAM</h2>
   <ol class="steps">
@@ -273,13 +274,13 @@
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=7"></script>
-<script src="nav.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="nav.js?v=8"></script>
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/jsQR.js"></script>
-<script src="rt.js?v=7"></script>
-<script src="social.js?v=7b"></script>
-<script src="voice.js?v=7"></script>
+<script src="rt.js?v=8"></script>
+<script src="social.js?v=8"></script>
+<script src="voice.js?v=8"></script>
 </body>
 </html>

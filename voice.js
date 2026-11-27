@@ -4,7 +4,17 @@
      abbina gli altri con due QR, poi i telefoni si collegano tra loro direttamente. */
 'use strict';
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-const V = { mode: null, host: false, stream: null, peers: {}, early: {}, muted: false, hub: null, wake: null, stats: 0 };
+/* server di inoltro (TURN) Metered/Open Relay: serve quando l'operatore blocca il collegamento diretto */
+const METERED = { app: '', key: '' };
+const V = { mode: null, host: false, stream: null, peers: {}, early: {}, muted: false, hub: null, wake: null, sid: '', ice: STUN, beat: 0 };
+async function vxIce() {
+  if (!METERED.key) return STUN;
+  const c = store.get('turn', null);
+  if (c && Date.now() - c.t < 6 * 3600e3) return [...STUN, ...c.s];
+  try { const r = await fetch(`https://${METERED.app}.metered.live/api/v1/turn/credentials?apiKey=${METERED.key}`); const s = (await r.json()).filter(x => !/^stun:/.test([].concat(x.urls)[0]));
+    store.set('turn', { t: Date.now(), s }); return [...STUN, ...s]; }
+  catch { return c ? [...STUN, ...c.s] : STUN; }
+}
 
 /* ── microfono e connessioni ── */
 async function vxMic() {
@@ -28,11 +38,23 @@ function vxPeer(id, name, signal, ice, withDc) {
   pc.onconnectionstatechange = () => {
     const s = pc.connectionState;
     if (s === 'connected') { bell(1568, 0, .2); vxBitrate(pc); toast(`🎙 ${p.name} è in linea`); }
-    if (s === 'failed' || s === 'closed') vxGone(id);
-    if (s === 'disconnected') setTimeout(() => { if (pc.connectionState === 'disconnected') vxGone(id); }, 12000);
+    if (s === 'connected') p.lost = 0;
+    if (V.mode === 'net' && (s === 'failed' || s === 'disconnected')) {           // rete mobile ballerina: riavvia il collegamento
+      p.lost = p.lost || Date.now();
+      setTimeout(() => vxRestart(p), s === 'failed' ? 0 : 3000);
+    } else if (s === 'failed' || s === 'closed') vxGone(id);
+    else if (s === 'disconnected') setTimeout(() => { if (pc.connectionState === 'disconnected') vxGone(id); }, 12000);
     paintVox();
   };
   return p;
+}
+async function vxRestart(p) {
+  if (V.peers[p.id] !== p || ['connected', 'closed'].includes(p.pc.connectionState)) return;
+  if (Date.now() - p.lost > 45000) { vxGone(p.id); return; }                    // irraggiungibile da 45 s
+  if (uid < p.id && p.pc.signalingState === 'stable') {
+    try { p.pc.restartIce(); await p.pc.setLocalDescription(await p.pc.createOffer({ iceRestart: true })); p.signal({ d: p.pc.localDescription.toJSON() }); } catch {}
+  }
+  setTimeout(() => vxRestart(p), 8000);
 }
 function vxBitrate(pc) { pc.getSenders().forEach(s => { if (s.track?.kind !== 'audio') return; const pr = s.getParameters(); pr.encodings = pr.encodings?.length ? pr.encodings : [{}]; pr.encodings[0].maxBitrate = 32000; s.setParameters(pr).catch(() => {}); }); }
 async function vxCall(id, name, signal, ice) {
@@ -64,7 +86,7 @@ function vxGone(id) {
   bell(660, 0, .2); paintVox();
 }
 function vxLeave() {
-  if (V.mode === 'net') rtPub('vox', { type: 'vleave' });
+  if (V.mode === 'net') rtPub('vox', { type: 'vleave' }); clearInterval(V.beat);
   Object.keys(V.peers).forEach(vxGone);
   V.stream?.getTracks().forEach(t => t.stop()); V.stream = null; V.mode = null; V.host = false; V.hub = null;
   try { V.wake?.release(); } catch {} vxCamStop(); $('vxQR').innerHTML = ''; paintVox();
@@ -72,19 +94,39 @@ function vxLeave() {
 function vxMute(on) { V.muted = on ?? !V.muted; V.stream?.getAudioTracks().forEach(t => { t.enabled = !V.muted; }); paintVox(); }
 
 /* ── CON INTERNET: canale del gruppo ── */
-const netSignal = to => m => rtPub('sig', { type: 'sig', to, m });
+const netSignal = to => m => rtPub('sig', { type: 'sig', to, sid: V.sid, m });
 async function vxNetJoin() {
   if (!grpId()) { toast('Prima crea o apri un gruppo (👥), poi entra nel canale voce', 4500); return; }
   if (!RT.ok) { toast('Niente internet: usa il canale senza internet qui sotto', 4500); return; }
   if (!await vxMic()) return;
-  V.mode = 'net'; paintVox(); bell(1320, 0, .25);
-  rtPub('vox', { type: 'vjoin' });
+  V.ice = await vxIce();
+  V.mode = 'net'; V.sid = Math.random().toString(36).slice(2, 10); paintVox(); bell(1320, 0, .25);
+  rtPub('vox', { type: 'vjoin', sid: V.sid });
+  clearInterval(V.beat); V.beat = setInterval(vxBeat, 6000);
 }
-const vxNetMeet = d => { if (V.mode === 'net' && !V.peers[d.id] && uid < d.id) vxCall(d.id, d.name, netSignal(d.id), STUN); };
-RT.on('vjoin', d => { if (V.mode !== 'net') { if (Date.now() - d.ts < 30000) toast(`🎙 ${d.name} è nel canale voce`, 3500); return; } rtPub('vox', { type: 'vhere' }); vxNetMeet(d); });
+function vxBeat() {                      // ogni 6 s: "ci sono" + pulizia di chi è sparito
+  if (V.mode !== 'net') { clearInterval(V.beat); return; }
+  rtPub('vox', { type: 'vhere', sid: V.sid });
+  Object.values(V.peers).forEach(p => { if (p.seen && Date.now() - p.seen > 30000) vxGone(p.id); });
+}
+function vxNetMeet(d) {
+  if (V.mode !== 'net' || !d.sid) return;
+  let p = V.peers[d.id];
+  if (p && p.rsid && p.rsid !== d.sid) { vxGone(d.id); p = null; }             // ha riaperto l'app: nuova sessione
+  if (p) { p.seen = Date.now(); return; }
+  if (uid < d.id) vxCall(d.id, d.name, netSignal(d.id), V.ice).then(() => { const q = V.peers[d.id]; if (q) { q.rsid = d.sid; q.seen = Date.now(); } });
+}
+RT.on('vjoin', d => { if (V.mode !== 'net') { if (Date.now() - d.ts < 30000) toast(`🎙 ${d.name} è nel canale voce`, 3500); return; } rtPub('vox', { type: 'vhere', sid: V.sid }); vxNetMeet(d); });
 RT.on('vhere', vxNetMeet);
 RT.on('vleave', d => vxGone(d.id));
-RT.on('sig', d => { if (V.mode === 'net' && d.to === uid) vxSig(d.id, d.name, d.m, netSignal(d.id), STUN); });
+RT.on('sig', d => {
+  if (V.mode !== 'net' || d.to !== uid) return;
+  const p = V.peers[d.id];
+  if (p && p.rsid && d.sid && p.rsid !== d.sid) { if (d.m.d?.type !== 'offer') return; vxGone(d.id); }
+  vxSig(d.id, d.name, d.m, netSignal(d.id), V.ice).then(() => { const q = V.peers[d.id]; if (q) { q.rsid = d.sid; q.seen = Date.now(); } });
+});
+RT.on('_state', st => { if (st === 'ok' && V.mode === 'net') rtPub('vox', { type: 'vjoin', sid: V.sid }); });   // rientro dopo un buco di rete
+document.addEventListener('visibilitychange', () => { if (!document.hidden && V.mode) { Object.values(V.peers).forEach(p => p.audio?.play().catch(() => {})); if (V.mode === 'net') rtPub('vox', { type: 'vhere', sid: V.sid }); } });
 
 /* ── SENZA INTERNET: stessa rete Wi-Fi, abbinamento con QR ── */
 function vxSend(p, o) { try { if (p?.dc?.readyState === 'open') p.dc.send(JSON.stringify(o)); } catch {} }

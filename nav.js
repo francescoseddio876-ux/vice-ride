@@ -56,7 +56,7 @@ function initMap(center) {
   st.sources.route = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   st.sources.dest = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   const m = new maplibregl.Map({ container: 'map', style: st, center: [center.lon, center.lat], zoom: 15, pitch: 55, attributionControl: false });
-  m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap · OpenFreeMap · Valhalla' }), 'bottom-left');
+  m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap · OpenFreeMap · Valhalla · civici Esri' }), 'bottom-left');
   const el = document.createElement('div'); el.className = 'me';
   el.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 3 L33 35 L20 27 L7 35 Z" fill="#ff5fa2" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>';
   NAV.me = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([center.lon, center.lat]).addTo(m);
@@ -90,10 +90,25 @@ function lineOf(f) {
   const p = f.properties, a = [p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city || p.town || p.village, p.state].filter(Boolean);
   return { title: a[0] || '?', sub: a.slice(1).join(', ') };
 }
+/* indirizzi con numero civico: in Italia OpenStreetMap ne ha pochi, quindi per i civici
+   si chiede anche al geocodificatore mondiale di Esri (ArcGIS), che ha i numeri civici puntuali */
+const ESRI = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates';
+async function civici(q, near) {
+  try {
+    const r = await fetch(`${ESRI}?f=json&forStorage=false&maxLocations=5&countryCode=ITA&outFields=Addr_type,StAddr,City,Region,Postal&location=${near.lon},${near.lat}&SingleLine=${encodeURIComponent(q)}`);
+    return ((await r.json()).candidates || []).filter(c => c.score >= 85 && /PointAddress|StreetAddress|Subaddress/.test(c.attributes.Addr_type))
+      .map(c => ({ geometry: { coordinates: [c.location.x, c.location.y] }, properties: { name: c.attributes.StAddr || c.address.split(',')[0], city: [c.attributes.Postal, c.attributes.City].filter(Boolean).join(' '), state: '📍 civico' } }));
+  } catch { return []; }
+}
 async function search(q) {
-  const near = store.get('park', null) || { lat: 41.0856, lon: 14.2563 };
-  const r = await fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=7&lat=${near.lat}&lon=${near.lon}`);
-  return (await r.json()).features || [];
+  const near = NAV.pos || store.get('park', null) || { lat: 41.0856, lon: 14.2563 };
+  const num = /(^|[\s,])\d+\s*[a-zA-Z]?(\/\w+)?([\s,]|$)/.test(q.replace(/^\s*\d+/, ''));   // c'è un numero civico (non all'inizio: "Via 4 Novembre")
+  const [ph, es] = await Promise.all([
+    fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=7&lat=${near.lat}&lon=${near.lon}`).then(r => r.json()).then(j => j.features || []).catch(() => []),
+    num ? civici(q, near) : Promise.resolve([])]);
+  const exact = ph.filter(f => f.properties.housenumber);
+  return [...exact, ...es.filter(e => !exact.some(f => hav({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, { lat: e.geometry.coordinates[1], lon: e.geometry.coordinates[0] }) < 40)),
+    ...ph.filter(f => !f.properties.housenumber)].slice(0, 9);
 }
 function paintResults(list) {
   const R = store.get('navRecent', []);

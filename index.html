@@ -29,6 +29,10 @@
     <button class="tile" id="btnTrophy">🏆<b>Trofei</b></button>
   </div>
   <div class="row">
+    <button class="tile toggle" id="btnPass">♥<b>Con Cristiana</b></button>
+    <div class="rank" id="rankBox"><small>LIVELLO</small><b id="rankName">Novellino</b><i><span id="rankBar"></span></i></div>
+  </div>
+  <div class="row">
     <label class="sel">📻 Radio
       <select id="radioSel">
         <option value="">Spenta</option>
@@ -41,7 +45,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v1 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v2 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -50,6 +54,7 @@
     <div id="stars">☆☆☆☆☆</div>
     <div id="clock">--:--</div>
   </div>
+  <div class="rtitle" id="rTitle"></div>
   <div class="speed"><span id="spd">0</span><small>KM/H</small></div>
   <div class="lean">
     <canvas id="leanC" width="600" height="300"></canvas>
@@ -62,6 +67,8 @@
   </div>
   <canvas id="trace" width="600" height="260"></canvas>
   <div id="radioNow"></div>
+  <button class="photo" id="btnPhoto">📸 SCATTO DI SCENA</button>
+  <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
   <button class="hold" id="btnStop"><span>TIENI PREMUTO PER FINIRE</span><i id="holdBar"></i></button>
   <div id="moving">IN MARCIA · SOLO SGUARDO</div>
 </section>
@@ -71,9 +78,19 @@
   <div class="mission">MISSIONE COMPIUTA</div>
   <div class="cash" id="cash">+$0</div>
   <div class="dtitle" id="dTitle"></div>
-  <canvas id="doneTrace" width="700" height="420"></canvas>
+  <div class="dplace" id="dPlace"></div>
+  <canvas id="doneTrace" width="900" height="560"></canvas>
+  <div class="attr">© OpenStreetMap · © CARTO</div>
+  <div id="records"></div>
   <div class="grid2" id="dStats"></div>
+  <div id="photos"></div>
+  <div class="rankUp" id="rankUp"></div>
   <div id="newTrophies"></div>
+  <div class="noteBox">
+    <div class="stars5" id="rate">☆☆☆☆☆</div>
+    <input id="note" maxlength="120" placeholder="Una frase per ricordare questo giro…">
+  </div>
+  <button class="big teal" id="btnPoster">🖼 Salva la cartolina</button>
   <button class="big pink" id="btnDoneOk">OK</button>
 </section>
 

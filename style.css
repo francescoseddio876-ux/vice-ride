@@ -96,3 +96,25 @@ body.moving .hold{opacity:.35}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);transition:.35s;z-index:9;
   background:linear-gradient(90deg,var(--p),var(--v));padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:0 0 20px rgba(255,95,162,.6)}
 #toast.on{transform:translate(-50%,0)}
+
+/* ── v2 ── */
+.toggle.on{border-color:var(--p);background:linear-gradient(135deg,rgba(255,95,162,.55),rgba(139,92,246,.55));box-shadow:0 0 18px rgba(255,95,162,.5)}
+.rank{flex:2;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px;border-radius:18px;background:rgba(26,16,51,.72);border:2px solid rgba(255,209,102,.45)}
+.rank small{font-size:10px;color:var(--t);letter-spacing:.2em}
+.rank b{font-size:17px;color:var(--s);line-height:1.1}
+.rank i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.rank i span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--s))}
+.rtitle{font-size:13px;letter-spacing:.18em;color:var(--s);text-align:center;text-shadow:0 1px 0 var(--n);min-height:1.2em}
+.photo{display:none;width:100%;max-width:440px;padding:14px;border-radius:999px;background:rgba(26,16,51,.85);border:2px solid var(--t);font-weight:800;letter-spacing:.08em}
+body.stopped .photo{display:block}
+.dplace{font-size:13px;color:var(--t);letter-spacing:.12em;text-align:center}
+.attr{font-size:9px;color:#9d88c9;margin-top:-10px;align-self:flex-end;margin-right:4%}
+#records{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#records span{background:linear-gradient(90deg,var(--p),var(--v));padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;animation:pop .6s ease-out}
+#photos{display:flex;gap:8px;overflow-x:auto;width:100%;max-width:520px}
+#photos img{height:110px;border-radius:12px;border:2px solid var(--p)}
+.rankUp{font-weight:800;color:var(--s);text-align:center}
+.noteBox{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.stars5{font-size:34px;color:var(--s);letter-spacing:6px;cursor:pointer}
+#note{width:100%;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(26,16,51,.8);color:#fff;font:inherit;font-size:16px}
+#note::placeholder{color:#a892d8}

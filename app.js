@@ -41,7 +41,8 @@ let ride = null, watchId = null, wakeLock = null, tick = null;
 let gyro = { base: null, omega: 0, lean: 0 };      // base = gravità a moto dritta (calibrazione)
 
 function newRide() {
-  return { start: Date.now(), pts: [], dist: 0, vmax: 0, leanL: 0, leanR: 0, curves: 0, inCurve: false, moving: 0, last: null };
+  return { start: Date.now(), pts: [], dist: 0, vmax: 0, leanL: 0, leanR: 0, curves: 0, inCurve: false, moving: 0, last: null,
+    pass: store.get('pass', false), weather: null, from: '', to: '', photos: 0, stopSince: 0 };
 }
 
 /* GPS */
@@ -57,7 +58,8 @@ function onPos(p) {
     if (v == null && dt > 0) v = d / dt;
     if (d > 2 && d < 500) { ride.dist += d; ride.pts.push([+pt.lat.toFixed(6), +pt.lon.toFixed(6), Math.round(v * 3.6), Math.round(gyro.lean)]); }
     if ((v || 0) > 2) ride.moving += dt;
-  } else ride.pts.push([+pt.lat.toFixed(6), +pt.lon.toFixed(6), 0, 0]);
+  } else { ride.pts.push([+pt.lat.toFixed(6), +pt.lon.toFixed(6), 0, 0]); const r0 = ride;
+    placeName(pt).then(n => { r0.from = n; setTitle(); }); weatherAt(pt).then(w => { r0.weather = w; setTitle(); }); }
   ride.last = pt;
   ride.v = v || 0;
   ride.vmax = Math.max(ride.vmax, ride.v * 3.6);
@@ -146,6 +148,8 @@ function hudTick() {
   $('tm').textContent = fmtT(el);
   $('avg').textContent = ride.moving > 0 ? Math.round(ride.dist / ride.moving * 3.6) : 0;
   document.body.classList.toggle('moving', kmh > 5);
+  if (kmh < 3) { ride.stopSince = ride.stopSince || Date.now(); } else ride.stopSince = 0;
+  document.body.classList.toggle('stopped', !!ride.stopSince && Date.now() - ride.stopSince > 3000);
   drawLean();
   if (Date.now() % 2000 < 260) drawTrace($('trace'), ride.pts);
 }
@@ -161,7 +165,7 @@ async function startRide() {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   const url = $('radioSel').value, r = $('radio');
   if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text; }
-  show('ride'); tick = setInterval(hudTick, 250);
+  show('ride'); setTitle(); tick = setInterval(hudTick, 250);
   toast('Calibrato: tieni la moto dritta per 2 secondi');
   setTimeout(() => { gyro.base = null; }, 1500);     // ricalibra a moto ferma e dritta
 }
@@ -176,9 +180,17 @@ function stopRide() {
   const rec = { id: ride.start, date: ride.start, km: +km.toFixed(2), time: Math.round(el), moving: Math.round(ride.moving),
     vmax: Math.round(ride.vmax), avg: ride.moving > 0 ? Math.round(ride.dist / ride.moving * 3.6) : 0,
     leanL: Math.round(ride.leanL), leanR: Math.round(ride.leanR), curves: ride.curves, pts: ride.pts, cash: Math.round(km * 100) * 10 };
-  const log = store.get('log', []); log.unshift(rec); store.set('log', log.slice(0, 200));
-  ride = null; document.body.classList.remove('moving');
-  showDone(rec, checkTrophies(rec));
+  Object.assign(rec, { pass: ride.pass, weather: ride.weather, from: ride.from, to: '', photos: ride.photos, rating: 0, note: '' });
+  const before = store.get('log', []);
+  rec.records = findRecords(rec, before);
+  const xp0 = xpTotal();
+  const log = [rec, ...before]; store.set('log', log.slice(0, 300));
+  const last = ride.last; ride = null; document.body.classList.remove('moving', 'stopped');
+  const newT = checkTrophies(rec);
+  rec.rankUp = rankOf(xpTotal()).name !== rankOf(xp0).name ? rankOf(xpTotal()).name : '';
+  saveRec(rec); updateRank();
+  showDone(rec, newT);
+  if (last) placeName(last).then(n => { rec.to = n; saveRec(rec); $('dPlace').textContent = placeLine(rec); });
 }
 
 function title(rec) {
@@ -186,17 +198,32 @@ function title(rec) {
   const when = h < 6 ? 'NOTTURNA' : h < 9 ? 'ALL\'ALBA' : h < 13 ? 'DEL MATTINO' : h < 18 ? 'DEL POMERIGGIO' : h < 21 ? 'AL TRAMONTO' : 'NOTTURNA';
   return `CORSA ${when} · ${new Date(rec.date).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}`;
 }
+let curRec = null;
+function placeLine(r) {
+  const parts = [];
+  if (r.from) parts.push(r.to && r.to !== r.from ? `${r.from} → ${r.to}` : r.from);
+  if (r.weather) parts.push(`${r.weather.icon} ${r.weather.t}°`);
+  if (r.pass) parts.push('♥ con Cristiana');
+  return parts.join(' · ');
+}
 function showDone(rec, newT = []) {
+  curRec = rec;
   $('cash').textContent = '+$' + rec.cash.toLocaleString('it-IT');
   $('dTitle').textContent = title(rec);
+  $('dPlace').textContent = placeLine(rec);
+  $('records').innerHTML = (rec.records || []).map(r => `<span>★ NUOVO RECORD · ${r}</span>`).join('');
   $('dStats').innerHTML = [
     ['KM', rec.km.toFixed(1)], ['TEMPO', fmtT(rec.time)], ['MEDIA', rec.avg + ' km/h'], ['MAX', rec.vmax + ' km/h'],
     ['PIEGA SX', rec.leanL + '°'], ['PIEGA DX', rec.leanR + '°'], ['CURVE', rec.curves], ['IN MOVIMENTO', fmtT(rec.moving)]
   ].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
+  $('rankUp').textContent = rec.rankUp ? `▲ NUOVO LIVELLO: ${rec.rankUp.toUpperCase()}` : '';
   $('newTrophies').innerHTML = newT.map(t => `<div>🏆 TROFEO SBLOCCATO · ${t.n}</div>`).join('');
-  show('done'); drawTrace($('doneTrace'), rec.pts); fanfare();
+  $('note').value = rec.note || ''; paintRate(rec.rating || 0);
+  $('photos').innerHTML = '';
+  photosOf(rec.id).then(ph => { $('photos').innerHTML = ph.map(p => `<img src="${p.data}">`).join(''); });
+  show('done'); replay($('doneTrace'), rec); if (newT.length || !rec.viewed) fanfare();
+  rec.viewed = true; saveRec(rec);
 }
-
 /* ── TROFEI ────────────────────────────────────────────── */
 const TROPHIES = [
   { id: 'primo', n: 'Primo giro', d: 'Completa il primo giro', ok: (r, L) => L.length >= 1 },
@@ -209,6 +236,13 @@ const TROPHIES = [
   { id: 'curve', n: 'Collezionista di curve', d: '50 curve in un giro', ok: r => r.curves >= 50 },
   { id: 'weekend', n: 'Weekend rider', d: 'Un giro sabato e uno domenica', ok: (r, L) => { const d = new Date(r.date); if (d.getDay() !== 0) return false; const sat = new Date(d); sat.setDate(d.getDate() - 1); return L.some(x => new Date(x.date).toDateString() === sat.toDateString()); } },
   { id: 'milionario', n: 'Milionario', d: '$1.000.000 guadagnati', ok: (r, L) => L.reduce((s, x) => s + x.cash, 0) >= 1000000 },
+  { id: 'coppia', n: 'Coppia di Ocean Drive', d: 'Un giro con Cristiana', ok: r => r.pass },
+  { id: 'inseparabili', n: 'Inseparabili', d: '10 giri con Cristiana', ok: (r, L) => L.filter(x => x.pass).length >= 10 },
+  { id: 'pioggia', n: 'Sotto la pioggia', d: 'Parti mentre piove', ok: r => r.weather?.rain },
+  { id: 'freddo', n: 'Mani di ghiaccio', d: 'Parti con meno di 5°', ok: r => r.weather && r.weather.t < 5 },
+  { id: 'caldo', n: 'Estate a Miami', d: 'Parti con più di 30°', ok: r => r.weather && r.weather.t > 30 },
+  { id: 'foto', n: 'Fotografo di scena', d: '3 scatti in un giro', ok: r => r.photos >= 3 },
+  { id: 'record', n: 'Superati i limiti', d: 'Batti un tuo record', ok: r => (r.records || []).length > 0 },
 ];
 function checkTrophies(rec) {
   const L = store.get('log', []), got = store.get('trophies', {}), fresh = [];
@@ -275,7 +309,7 @@ $('btnPark').onclick = () => { blip(); openPark(); };
 $('btnLog').onclick = () => { blip(); showLog(); };
 $('btnTrophy').onclick = () => { blip(); showTrophies(); };
 $('btnExport').onclick = exportLog;
-$('btnDoneOk').onclick = () => show('menu');
+$('btnDoneOk').onclick = () => { updateRank(); show('menu'); };
 $('btnSavePark').onclick = () => navigator.geolocation.getCurrentPosition(p => {
   store.set('park', { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }); blip(); toast('📍 Parcheggio salvato'); drawRadar();
 }, () => toast('GPS non disponibile'), { enableHighAccuracy: true });
@@ -293,3 +327,216 @@ function holdEnd() { cancelAnimationFrame(holdT); holdBar.style.width = '0'; }
 ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => $('btnStop').addEventListener(ev, holdEnd));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ══ v2: GIRI MEMORABILI ═════════════════════════════════ */
+
+/* luoghi (OpenStreetMap) e meteo (Open-Meteo) */
+async function placeName(p) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=it&lat=${p.lat}&lon=${p.lon}`);
+    const j = await r.json(), a = j.address || {};
+    return a.city || a.town || a.village || a.municipality || a.county || '';
+  } catch { return ''; }
+}
+async function weatherAt(p) {
+  try {
+    const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,is_day`)).json();
+    const c = j.current.weather_code, d = j.current.is_day;
+    const icon = c === 0 ? (d ? '☀️' : '🌙') : c <= 2 ? (d ? '🌤' : '☁️') : c === 3 ? '☁️' : c <= 48 ? '🌫' : c <= 67 ? '🌧' : c <= 77 ? '❄️' : c <= 82 ? '🌦' : '⛈';
+    return { t: Math.round(j.current.temperature_2m), code: c, icon, rain: (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 };
+  } catch { return null; }
+}
+function setTitle() {
+  if (!ride) return;
+  const h = new Date(ride.start).getHours();
+  const when = h < 6 ? 'NOTTURNA' : h < 9 ? "ALL'ALBA" : h < 13 ? 'DEL MATTINO' : h < 18 ? 'DEL POMERIGGIO' : h < 21 ? 'AL TRAMONTO' : 'NOTTURNA';
+  const bits = [`MISSIONE · CORSA ${when}`];
+  if (ride.from) bits.push(ride.from.toUpperCase());
+  if (ride.weather) bits.push(`${ride.weather.icon} ${ride.weather.t}°`);
+  if (ride.pass) bits.push('♥ CRISTIANA');
+  $('rTitle').textContent = bits.join(' · ');
+}
+
+/* passeggero */
+function paintPass() { $('btnPass').classList.toggle('on', store.get('pass', false)); }
+$('btnPass').onclick = () => { store.set('pass', !store.get('pass', false)); paintPass(); blip(); toast(store.get('pass') ? '♥ Si parte in due' : 'Giro in solitaria'); };
+paintPass();
+
+/* salvataggio di un giro già in archivio */
+function saveRec(rec) { const L = store.get('log', []); const i = L.findIndex(x => x.id === rec.id); if (i >= 0) { L[i] = rec; store.set('log', L); } }
+
+/* record personali */
+function findRecords(r, L) {
+  if (!L.length) return [];
+  const mx = k => Math.max(...L.map(x => x[k] || 0)), out = [];
+  if (r.km > mx('km')) out.push('GIRO PIÙ LUNGO');
+  if (r.moving > mx('moving')) out.push('PIÙ TEMPO IN SELLA');
+  if (Math.max(r.leanL, r.leanR) > Math.max(mx('leanL'), mx('leanR'))) out.push('PIEGA MASSIMA');
+  if (r.curves > mx('curves')) out.push('PIÙ CURVE');
+  return out;
+}
+
+/* livello del pilota */
+const RANKS = [[0, 'Novellino'], [1500, 'Corriere del lungomare'], [4000, 'Pilota di quartiere'], [9000, 'Re di Ocean Drive'], [18000, 'Leggenda di Miami'], [35000, 'Mito del 1986']];
+function xpTotal() {
+  const L = store.get('log', []);
+  return Math.round(L.reduce((s, r) => s + r.km * 10 + (r.curves || 0) * 3 + (r.pass ? 50 : 0), 0) + Object.keys(store.get('trophies', {})).length * 250);
+}
+function rankOf(xp) {
+  let i = 0; RANKS.forEach((r, k) => { if (xp >= r[0]) i = k; });
+  const next = RANKS[i + 1]; return { name: RANKS[i][1], f: next ? (xp - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1, next };
+}
+function updateRank() { const r = rankOf(xpTotal()); $('rankName').textContent = r.name; $('rankBar').style.width = Math.round(r.f * 100) + '%'; }
+updateRank();
+
+/* voto e nota */
+function paintRate(n) { $('rate').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); }
+$('rate').onclick = e => { if (!curRec) return; const r = e.currentTarget.getBoundingClientRect(); const n = Math.min(5, Math.max(1, Math.ceil((e.clientX - r.left) / r.width * 5)));
+  curRec.rating = n; paintRate(n); saveRec(curRec); blip(); };
+$('note').onchange = () => { if (curRec) { curRec.note = $('note').value.trim(); saveRec(curRec); } };
+
+/* foto durante le soste (salvate solo sul telefono) */
+let dbp = null;
+function db() {
+  return dbp = dbp || new Promise((ok, ko) => { const r = indexedDB.open('viceride', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+}
+async function addPhoto(rideId, data, pos) {
+  const d = await db(); return new Promise(ok => { const t = d.transaction('photos', 'readwrite');
+    t.objectStore('photos').put({ id: rideId + '-' + Date.now(), ride: rideId, data, pos, t: Date.now() }); t.oncomplete = ok; });
+}
+async function photosOf(rideId) {
+  try { const d = await db(); return await new Promise(ok => { const out = []; const c = d.transaction('photos').objectStore('photos').openCursor();
+    c.onsuccess = e => { const k = e.target.result; if (!k) return ok(out); if (k.value.ride === rideId) out.push(k.value); k.continue(); }; }); } catch { return []; }
+}
+$('btnPhoto').onclick = () => $('photoIn').click();
+$('photoIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f || !ride) return;
+  const img = await createImageBitmap(f), k = Math.min(1, 1080 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  await addPhoto(ride.start, c.toDataURL('image/jpeg', 0.82), ride.last ? [ride.last.lat, ride.last.lon] : null);
+  ride.photos++; e.target.value = ''; blip(); toast('📸 Scatto di scena salvato');
+};
+
+/* mappa al neon (tile CARTO scure + tinta synthwave) */
+function proj(lat, lon, z) {
+  const n = 256 * 2 ** z, s = Math.sin(lat * D2R);
+  return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
+}
+function loadImg(src) { return new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+async function neonMap(pts, W, H, m = 50) {
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  pts.forEach(p => { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
+  let z = 16;
+  for (; z > 3; z--) { const a = proj(la1, lo0, z), b = proj(la0, lo1, z); if (b[0] - a[0] < W - 2 * m && b[1] - a[1] < H - 2 * m) break; }
+  const c0 = proj((la0 + la1) / 2, (lo0 + lo1) / 2, z), ox = c0[0] - W / 2, oy = c0[1] - H / 2;
+  const P = p => { const q = proj(p[0], p[1], z); return [q[0] - ox, q[1] - oy]; };
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = '#140b2a'; x.fillRect(0, 0, W, H);
+  const tx0 = Math.floor(ox / 256), ty0 = Math.floor(oy / 256), tx1 = Math.floor((ox + W) / 256), ty1 = Math.floor((oy + H) / 256), jobs = [];
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+    const sd = 'abcd'[(tx + ty) & 3];
+    jobs.push(loadImg(`https://${sd}.basemaps.cartocdn.com/dark_all/${z}/${tx}/${ty}@2x.png`).then(im => { if (im) x.drawImage(im, tx * 256 - ox, ty * 256 - oy, 256, 256); }));
+  }
+  await Promise.all(jobs);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#8a5cff'; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(255,95,162,.12)'; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'source-over';
+  const g = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,4,24,.75)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  return { img: cv, P };
+}
+function routeColor(v) { const f = Math.min(1, (v || 0) / 130); return `rgb(${Math.round(45 + 210 * f)},${Math.round(226 - 131 * f)},${Math.round(230 - 68 * f)})`; }
+function drawRoute(x, pts, P, upto = pts.length, scale = 1) {
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [lw, al] of [[16 * scale, .22], [6 * scale, 1]]) {
+    x.globalAlpha = al;
+    for (let i = 1; i < upto; i++) { x.strokeStyle = routeColor(pts[i][2]); x.lineWidth = lw; x.beginPath(); x.moveTo(...P(pts[i - 1])); x.lineTo(...P(pts[i])); x.stroke(); }
+  }
+  x.globalAlpha = 1;
+}
+function marker(x, p, col, txt, scale = 1) {
+  x.shadowColor = col; x.shadowBlur = 18 * scale; x.fillStyle = col; x.beginPath(); x.arc(p[0], p[1], 11 * scale, 0, 7); x.fill(); x.shadowBlur = 0;
+  if (txt) { x.font = `italic 800 ${20 * scale}px Kanit`; x.fillStyle = '#fff'; x.strokeStyle = '#1a1033'; x.lineWidth = 5 * scale; x.textAlign = 'center';
+    x.strokeText(txt, p[0], p[1] - 18 * scale); x.fillText(txt, p[0], p[1] - 18 * scale); }
+}
+let replayId = 0;
+async function replay(c, rec) {
+  const id = ++replayId, x = c.getContext('2d'), pts = rec.pts || [];
+  if (pts.length < 2) { drawTrace(c, pts); return; }
+  const { img, P } = await neonMap(pts, c.width, c.height);
+  if (id !== replayId) return;
+  let bi = 0; pts.forEach((p, i) => { if (Math.abs(p[3] || 0) > Math.abs(pts[bi][3] || 0)) bi = i; });
+  const t0 = performance.now(), D = 4500;
+  (function frame(now) {
+    if (id !== replayId) return;
+    const f = Math.min(1, (now - t0) / D), n = Math.max(2, Math.round(f * pts.length));
+    x.drawImage(img, 0, 0); drawRoute(x, pts, P, n);
+    marker(x, P(pts[0]), '#6bf28c', 'VIA');
+    if (f >= 1) { if (Math.abs(pts[bi][3] || 0) > 10) marker(x, P(pts[bi]), '#ffd166', `${Math.abs(pts[bi][3])}°`); marker(x, P(pts[pts.length - 1]), '#ff5fa2', 'ARRIVO'); return; }
+    const h = P(pts[n - 1]); x.fillStyle = '#fff'; x.shadowColor = '#ff5fa2'; x.shadowBlur = 22; x.beginPath(); x.arc(h[0], h[1], 9, 0, 7); x.fill(); x.shadowBlur = 0;
+    requestAnimationFrame(frame);
+  })(t0);
+}
+
+/* cartolina 9:16 da condividere (Foto, Instagram, WhatsApp) */
+async function poster(rec) {
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  await document.fonts.ready;
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a1033'); bg.addColorStop(.42, '#5b2a8c'); bg.addColorStop(.6, '#ff5fa2'); bg.addColorStop(.6001, '#1a1033'); bg.addColorStop(1, '#120a26');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  // sole a strisce
+  const sx = W / 2, sy = 1020, R = 330; const sg = x.createLinearGradient(0, sy - R, 0, sy + R); sg.addColorStop(0, '#ffd166'); sg.addColorStop(1, '#ff5fa2');
+  x.save(); x.beginPath(); x.arc(sx, sy, R, Math.PI, 0); x.clip(); x.fillStyle = sg; x.fillRect(sx - R, sy - R, 2 * R, R);
+  x.fillStyle = '#5b2a8c'; for (let k = 0; k < 6; k++) x.fillRect(sx - R, sy - 150 + k * 28, 2 * R, 6 + k * 2); x.restore();
+  // griglia
+  x.strokeStyle = 'rgba(45,226,230,.55)'; x.lineWidth = 3;
+  for (let i = -12; i <= 12; i++) { x.beginPath(); x.moveTo(W / 2 + i * 30, 1152); x.lineTo(W / 2 + i * 260, H); x.stroke(); }
+  for (let y = 1152, st = 14; y < H; st *= 1.32, y += st) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  // titolo
+  x.textAlign = 'center';
+  x.font = 'italic 900 150px Kanit'; const tg = x.createLinearGradient(0, 70, 0, 240); tg.addColorStop(0, '#fff'); tg.addColorStop(.5, '#ff5fa2'); tg.addColorStop(1, '#8b5cf6');
+  x.fillStyle = '#1a1033'; x.fillText('VICE', W / 2 - 80 + 6, 226); x.fillStyle = tg; x.fillText('VICE', W / 2 - 80, 220);
+  x.font = '80px Monoton'; x.fillStyle = '#2de2e6'; x.shadowColor = '#2de2e6'; x.shadowBlur = 25; x.fillText('RIDE', W / 2 + 235, 220); x.shadowBlur = 0;
+  x.font = 'italic 900 86px Kanit'; x.lineWidth = 10; x.strokeStyle = '#1a1033'; x.fillStyle = '#ffd166';
+  x.strokeText('MISSIONE COMPIUTA', W / 2, 345); x.fillText('MISSIONE COMPIUTA', W / 2, 345);
+  x.font = 'italic 800 38px Kanit'; x.fillStyle = '#fff'; x.fillText(title(rec), W / 2, 405, W - 80);
+  x.font = 'italic 600 34px Kanit'; x.fillStyle = '#2de2e6'; x.fillText(placeLine(rec), W / 2, 455, W - 80);
+  // mappa
+  const MW = 960, MH = 600, mx = 60, my = 500;
+  if ((rec.pts || []).length > 1) {
+    const { img, P } = await neonMap(rec.pts, MW, MH, 60);
+    const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mxx = mc.getContext('2d'); mxx.drawImage(img, 0, 0); drawRoute(mxx, rec.pts, P, rec.pts.length, 1.2);
+    marker(mxx, P(rec.pts[0]), '#6bf28c', 'VIA', 1.2); marker(mxx, P(rec.pts[rec.pts.length - 1]), '#ff5fa2', 'ARRIVO', 1.2);
+    x.save(); x.beginPath(); x.roundRect(mx, my, MW, MH, 36); x.clip(); x.drawImage(mc, mx, my); x.restore();
+  }
+  x.strokeStyle = '#ff5fa2'; x.lineWidth = 5; x.beginPath(); x.roundRect(mx, my, MW, MH, 36); x.stroke();
+  x.font = 'italic 600 20px Kanit'; x.fillStyle = 'rgba(255,255,255,.6)'; x.textAlign = 'right'; x.fillText('© OpenStreetMap · © CARTO', mx + MW - 20, my + MH - 16);
+  // statistiche
+  const st = [['KM', rec.km.toFixed(1)], ['TEMPO', fmtT(rec.moving || rec.time)], ['MEDIA', rec.avg + ''], ['PIEGA', Math.max(rec.leanL, rec.leanR) + '°'], ['CURVE', rec.curves + ''], ['GUADAGNO', '$' + rec.cash.toLocaleString('it-IT')]];
+  st.forEach(([k, v], i) => { const cx = 60 + (i % 3) * 330, cy = 1150 + Math.floor(i / 3) * 190;
+    x.fillStyle = 'rgba(26,16,51,.82)'; x.beginPath(); x.roundRect(cx, cy, 300, 160, 28); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 2; x.stroke();
+    x.textAlign = 'center'; x.font = 'italic 700 26px Kanit'; x.fillStyle = '#2de2e6'; x.fillText(k, cx + 150, cy + 48);
+    x.font = 'italic 900 64px Kanit'; x.fillStyle = k === 'GUADAGNO' ? '#6bf28c' : '#ffd166'; x.fillText(v, cx + 150, cy + 122, 270); });
+  // record, voto, nota
+  let y = 1560; x.textAlign = 'center';
+  if ((rec.records || []).length) { x.font = 'italic 800 34px Kanit'; x.fillStyle = '#ff5fa2'; x.fillText('★ NUOVO RECORD · ' + rec.records.join(' · '), W / 2, y, W - 80); y += 56; }
+  if (rec.rating) { x.font = '48px sans-serif'; x.fillStyle = '#ffd166'; x.fillText('★'.repeat(rec.rating) + '☆'.repeat(5 - rec.rating), W / 2, y); y += 60; }
+  if (rec.note) { x.font = 'italic 600 38px Kanit'; x.fillStyle = '#fff'; x.fillText('“' + rec.note + '”', W / 2, y, W - 100); y += 56; }
+  // foto (fino a 3)
+  const ph = (await photosOf(rec.id)).slice(0, 3);
+  if (ph.length) { const imgs = await Promise.all(ph.map(p => loadImg(p.data))); const S = 150, gx = W / 2 - (imgs.length * (S + 20) - 20) / 2;
+    imgs.forEach((im, i) => { if (!im) return; const k = Math.max(S / im.width, S / im.height), w = im.width * k, h = im.height * k;
+      x.save(); x.beginPath(); x.roundRect(gx + i * (S + 20), y - 10, S, S, 20); x.clip(); x.drawImage(im, gx + i * (S + 20) + (S - w) / 2, y - 10 + (S - h) / 2, w, h); x.restore(); }); }
+  x.font = 'italic 700 26px Kanit'; x.fillStyle = 'rgba(255,255,255,.7)'; x.textAlign = 'center';
+  x.fillText(`KAWASAKI NINJA 1000SX · ${rankOf(xpTotal()).name.toUpperCase()}`, W / 2, H - 50);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+$('btnPoster').onclick = async () => {
+  if (!curRec) return; toast('🖼 Preparo la cartolina…', 4000);
+  try {
+    const blob = await poster(curRec), f = new File([blob], `vice-ride-${new Date(curRec.date).toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'VICE RIDE' });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
+  } catch (e) { if (e?.name !== 'AbortError') toast('Cartolina non riuscita: ' + (e?.message || e)); }
+};

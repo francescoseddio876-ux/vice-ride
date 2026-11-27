@@ -52,7 +52,7 @@
     </label>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
-  <div class="ver">v4 · <span id="gpsState">GPS non attivo</span></div>
+  <div class="ver">v5 · <span id="gpsState">GPS non attivo</span></div>
 </section>
 
 <!-- GIRO -->
@@ -144,7 +144,7 @@
 <section id="icom" class="screen">
   <h2>🎧 INTERFONO IN DUE</h2>
   <label class="sel">Marca
-    <select id="icomBrand"><option value="sena">Sena</option><option value="cardo">Cardo</option><option value="altro">Altra marca</option></select>
+    <select id="icomBrand"><option value="hjcmoman">HJC SMART + Moman H2 Pro (voi)</option><option value="sena">Sena</option><option value="cardo">Cardo</option><option value="altro">Altra marca</option></select>
   </label>
   <ol class="steps" id="icomSteps"></ol>
   <button class="big teal" id="btnVoiceTest">🔊 Prova voce in cuffia</button>
@@ -175,6 +175,7 @@
     <div class="chips" id="cpRecent"></div>
   </div>
   <div class="quick" id="cpQuick"></div>
+  <button class="big teal" id="cpRadio">📻 Ascolta la stessa radio</button>
   <div class="row">
     <button class="tile" id="cpSpot">🎵<b>Spotify</b></button>
     <button class="tile" id="cpNav">🗺<b>Naviga qui</b></button>
@@ -220,7 +221,7 @@
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=4"></script>
-<script src="nav.js?v=4b"></script>
+<script src="app.js?v=5"></script>
+<script src="nav.js?v=5"></script>
 </body>
 </html>

@@ -164,7 +164,8 @@ async function startRide() {
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   const url = $('radioSel').value, r = $('radio');
-  if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text; }
+  if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text;
+    fetch(NTFY + coId(), { method: 'POST', body: JSON.stringify({ type: 'radio', url, name: $('radioSel').selectedOptions[0].text }) }).catch(() => {}); }
   show('ride'); setTitle(); tick = setInterval(hudTick, 250);
   toast('Calibrato: tieni la moto dritta per 2 secondi');
   setTimeout(() => { gyro.base = null; }, 1500);     // ricalibra a moto ferma e dritta
@@ -554,6 +555,12 @@ function speak(t) {
 
 /* interfono: guida per marca */
 const ICOM = {
+  hjcmoman: [
+    'Collega il tuo <b>HJC SMART</b> al tuo iPhone e il <b>Moman H2 Pro</b> di Cristiana al <b>suo</b> iPhone.',
+    '<b>Voce tra voi due:</b> sono marche diverse, quindi si usa l\'<b>interfono universale</b> dell\'HJC. Sull\'HJC avvia l\'<b>accoppiamento Universal Intercom</b> (dal menu di configurazione o dall\'app <b>SMART HJC BT</b>), e metti il Moman in <b>modalità accoppiamento telefono</b>: l\'HJC lo vede come una cuffia Bluetooth.',
+    '<b>Musica:</b> tra marche diverse la condivisione di solito non funziona. Ognuno ascolta dal <b>proprio telefono</b> la stessa cosa: la <b>radio VICE</b> (tu dal cruscotto, Cristiana dalla pagina co-pilota con <b>Ascolta la stessa radio</b>) oppure una <b>Jam di Spotify</b> a distanza.',
+    'Mentre parlate in interfono la musica può abbassarsi o fermarsi: dipende da cosa supportano i due interfoni.',
+    'Premi <b>Prova voce in cuffia</b> qui sotto: gli annunci di VICE RIDE e i messaggi di Cristiana arrivano nel <b>tuo</b> HJC.'],
   sena: [
     'Accoppia <b>i due interfoni tra loro</b> (intercom) e collega <b>il tuo iPhone</b> al tuo interfono.',
     'Nell\'app <b>Sena Motorcycles</b> attiva <b>Audio Multitasking</b>, se il vostro modello lo ha (es. 50S, 50R, 30K): musica e voce insieme.',
@@ -571,7 +578,7 @@ const ICOM = {
     'Avvia la musica dal tuo iPhone e attiva la condivisione.',
     'Premi <b>Prova voce in cuffia</b> per verificare.']
 };
-function paintIcom() { const b = store.get('icom', 'sena'); $('icomBrand').value = b; $('icomSteps').innerHTML = ICOM[b].map(s => `<li>${s}</li>`).join(''); }
+function paintIcom() { const b = store.get('icom', 'hjcmoman'); $('icomBrand').value = b; $('icomSteps').innerHTML = ICOM[b].map(s => `<li>${s}</li>`).join(''); }
 $('icomBrand').onchange = e => { store.set('icom', e.target.value); paintIcom(); };
 $('btnIcom').onclick = () => { blip(); paintIcom(); show('icom'); };
 $('btnVoiceTest').onclick = () => speak(store.get('pass', false) ? 'Interfono VICE collegato. Buon giro, Francesco e Cristiana.' : 'Interfono VICE collegato. Buon giro, Francesco.');
@@ -620,6 +627,7 @@ function listenCo() {
       coDestNow = d.text; $('coDest').textContent = d.text; $('coCard').classList.add('on');
       bell(1320, 0, .3); bell(1760, .12, .4); speak(`Cristiana ha impostato la destinazione: ${d.text}`);
       if (ride) { ride.coDest = d.text; }
+    } else if (d.type === 'radio') { /* messaggio per la co-pilota */
     } else if (d.type === 'msg') {
       bell(1568, 0, .3); toast('♥ ' + d.text, 4000); speak(d.text);
     }
@@ -654,6 +662,19 @@ if (cpParam) {
     }
   };
   $('cpSpot').onclick = openSpotify;
+  let cpRadioUrl = store.get('radio', '') || 'https://stream.nightride.fm/nightride.mp3', cpRadioName = 'FM 86.0 Nightride';
+  const cpAudio = $('radio');
+  $('cpRadio').onclick = () => {
+    if (!cpAudio.paused) { cpAudio.pause(); $('cpRadio').textContent = '📻 Ascolta la stessa radio'; return; }
+    cpAudio.src = cpRadioUrl; cpAudio.play().then(() => { $('cpRadio').textContent = '⏸ ' + cpRadioName; }).catch(() => toast('Tocca di nuovo per avviare la radio'));
+  };
+  // quando Francesco parte con la radio, la co-pilota lo sa
+  try {
+    const es = new EventSource(NTFY + cpParam + '/sse');
+    es.onmessage = e => { try { const m = JSON.parse(e.data); const d = JSON.parse(m.message || '{}');
+      if (d.type === 'radio') { cpRadioUrl = d.url; cpRadioName = d.name; $('cpRadio').textContent = (cpAudio.paused ? '📻 Ascolta: ' : '⏸ ') + d.name; toast('📻 Francesco ascolta ' + d.name); bell(1320, 0, .3);
+        if (!cpAudio.paused) { cpAudio.src = d.url; cpAudio.play().catch(() => {}); } } } catch {} };
+  } catch {}
   $('cpNav').onclick = () => { const d = $('cpDest').value.trim(); if (d) openNav(d); else toast('Scrivi prima la destinazione'); };
 } else {
   listenCo();

@@ -165,7 +165,7 @@ async function startRide() {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   const url = $('radioSel').value, r = $('radio');
   if (url === 'spotify') { if (typeof spotStart === 'function') spotStart(); }
-  else if (url) { r.src = url; r.play().catch(() => toast('Radio: tocca di nuovo per avviare')); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text;
+  else if (url) { if (r.paused || r.dataset.url !== url) radioPlay(url); $('radioNow').textContent = '📻 ' + $('radioSel').selectedOptions[0].text;
     fetch(NTFY + coId(), { method: 'POST', body: JSON.stringify({ type: 'radio', url, name: $('radioSel').selectedOptions[0].text }) }).catch(() => {}); }
   show('ride'); setTitle(); tick = setInterval(hudTick, 250);
   toast('Calibrato: tieni la moto dritta per 2 secondi');
@@ -318,7 +318,33 @@ $('btnSavePark').onclick = () => navigator.geolocation.getCurrentPosition(p => {
 $('btnMaps').onclick = () => { const p = store.get('park', null); if (p) location.href = `https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=w`; };
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { closePark(); show('menu'); });
 $('radioSel').value = store.get('radio', '');
-$('radioSel').onchange = e => store.set('radio', e.target.value);
+/* radio: si ascolta subito dal menu (anche durante la navigazione), non solo a giro avviato */
+function radioPlay(url) {
+  const r = $('radio'); r.dataset.url = url; r.src = url;
+  r.play().then(paintRadio).catch(() => { toast('Radio: tocca ▶ per avviare'); paintRadio(); });
+  paintRadio();
+}
+function radioStop() { const r = $('radio'); r.pause(); r.removeAttribute('src'); r.dataset.url = ''; r.load(); paintRadio(); }
+function paintRadio() {
+  const r = $('radio'), url = $('radioSel').value, on = !!r.dataset.url && !r.paused;
+  $('radioPlay').textContent = on ? '⏸' : '▶'; $('radioPlay').classList.toggle('on', on);
+  $('radioPlay').style.visibility = url ? '' : 'hidden';
+}
+$('radio').addEventListener('error', () => { if ($('radio').dataset.url) { toast('📻 Stazione non raggiungibile ora: provane un\'altra', 3500); $('radio').dataset.url = ''; paintRadio(); } });
+['playing', 'pause'].forEach(ev => $('radio').addEventListener(ev, paintRadio));
+$('radioSel').onchange = e => {
+  const url = e.target.value; store.set('radio', url); blip();
+  if (!url) radioStop();
+  else if (url === 'spotify') { radioStop(); if (typeof spotStart === 'function') spotStart(); }
+  else radioPlay(url);
+};
+$('radioPlay').onclick = () => {
+  const url = $('radioSel').value, r = $('radio');
+  if (url === 'spotify') { if (typeof spCmd === 'function') spCmd('toggle'); return; }
+  if (!url) return;
+  if (!r.paused && r.dataset.url) r.pause(); else radioPlay(url);
+};
+paintRadio();
 
 // fine giro: tenere premuto 1,5 s (niente tocchi accidentali)
 let holdT = null, holdStart = 0;

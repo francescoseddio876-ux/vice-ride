@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=8g">
 <title>VICE RIDE</title>
 </head>
 <body>
@@ -50,9 +50,11 @@
         <option value="https://stream.nightride.fm/chillsynth.mp3">FM 88.4 Chillsynth</option>
         <option value="https://stream.nightride.fm/darksynth.mp3">FM 91.7 Darksynth</option>
         <option value="https://stream.nightride.fm/spacesynth.mp3">FM 94.2 Spacesynth</option>
-        <option value="https://ice1.somafm.com/u80s-128-mp3">FM 98.6 Underground 80s</option>
+        <option value="https://stream.nightride.fm/datawave.mp3">FM 98.6 Datawave</option>
+        <option value="https://stream.nightride.fm/horrorsynth.mp3">FM 101.3 Horrorsynth</option>
       </select>
     </label>
+    <button class="tile radioBtn" id="radioPlay">▶</button>
   </div>
   <p class="note">Fissa bene l'iPhone al manubrio. In marcia guarda soltanto: i comandi si usano da fermo.</p>
   <div class="ver">v8 · <span id="gpsState">GPS non attivo</span></div>
@@ -279,7 +281,7 @@
 <div id="toast"></div>
 <audio id="radio" preload="none" playsinline></audio>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=8g"></script>
 <script src="nav.js?v=8f"></script>
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.js"></script>

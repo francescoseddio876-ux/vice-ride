@@ -220,3 +220,5 @@ body.moving .navBtns{opacity:.3}
 #cpNP img{width:64px;height:64px;border-radius:8px;display:block;margin:0 auto 6px}
 .turnBox{width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(26,16,51,.6)}
 .turnBox[open]{display:flex}.turnBox summary{cursor:pointer}
+.radioBtn{flex:0 0 64px;font-size:26px;font-style:normal}
+.radioBtn.on{background:rgba(255,95,162,.35);box-shadow:0 0 16px #ff5fa2}

@@ -111,7 +111,8 @@ async function search(q) {
   // punteggio: civico giusto + città scritta nella ricerca vincono su tutto
   const ql = q.toLowerCase(), cityOf = f => (f.properties.city || f.properties.town || f.properties.village || f.properties.locality || '').toLowerCase().replace(/^\d+\s+/, '');
   const score = (f, i) => (num && parseInt(f.properties.housenumber || (f.properties.state === '📍 civico' && (f.properties.name.match(/(\d+)\s*\w?$/) || [])[1])) === +num ? 4 : 0)
-    + (cityOf(f) && ql.includes(cityOf(f)) ? 3 : 0) + (f.properties.state === '📍 civico' ? 1 : 0) - i * 0.01;
+    + (cityOf(f) && ql.includes(cityOf(f)) ? 3 : 0) + (f.properties.state === '📍 civico' ? 1 : 0) - i * 0.01
+    - Math.min(hav(near, { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }) / 1000, 300) / 60;   // i luoghi lontani scendono
   const all = [...es, ...ph].map((f, i) => ({ f, s: score(f, i) })).sort((a, b) => b.s - a.s).map(x => x.f);
   return all.filter((f, i) => !all.slice(0, i).some(g => hav({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, { lat: g.geometry.coordinates[1], lon: g.geometry.coordinates[0] }) < 25)).slice(0, 9);
 }

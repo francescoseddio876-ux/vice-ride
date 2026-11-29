@@ -108,9 +108,12 @@ async function search(q) {
   const [ph, es] = await Promise.all([
     fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=7&lat=${near.lat}&lon=${near.lon}`).then(r => r.json()).then(j => j.features || []).catch(() => []),
     num ? civici(q, near) : Promise.resolve([])]);
-  const exact = ph.filter(f => num && parseInt(f.properties.housenumber) === +num);
-  return [...exact, ...es.filter(e => !exact.some(f => hav({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, { lat: e.geometry.coordinates[1], lon: e.geometry.coordinates[0] }) < 40)),
-    ...ph.filter(f => !exact.includes(f))].slice(0, 9);
+  // punteggio: civico giusto + città scritta nella ricerca vincono su tutto
+  const ql = q.toLowerCase(), cityOf = f => (f.properties.city || f.properties.town || f.properties.village || f.properties.locality || '').toLowerCase().replace(/^\d+\s+/, '');
+  const score = (f, i) => (num && parseInt(f.properties.housenumber || (f.properties.state === '📍 civico' && (f.properties.name.match(/(\d+)\s*\w?$/) || [])[1])) === +num ? 4 : 0)
+    + (cityOf(f) && ql.includes(cityOf(f)) ? 3 : 0) + (f.properties.state === '📍 civico' ? 1 : 0) - i * 0.01;
+  const all = [...es, ...ph].map((f, i) => ({ f, s: score(f, i) })).sort((a, b) => b.s - a.s).map(x => x.f);
+  return all.filter((f, i) => !all.slice(0, i).some(g => hav({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, { lat: g.geometry.coordinates[1], lon: g.geometry.coordinates[0] }) < 25)).slice(0, 9);
 }
 function paintResults(list) {
   const R = store.get('navRecent', []);

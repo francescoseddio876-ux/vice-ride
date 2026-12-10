@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Listino caffè</title>
+<meta name="theme-color" content="#2b1a12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Listino">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14100e);--ink:light-dark(#1d1410,#f2ebe5);--mut:light-dark(#6d625b,#a99d94);--line:light-dark(#e7e0da,#3a2f28);--soft:light-dark(#f6f2ee,#1f1915);--esp:light-dark(#2b1a12,#0b0705);--acc:#d2352b;--acc2:light-dark(#b02a21,#ff6b5e);--ok:light-dark(#3f7a2a,#8cc26f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;text-wrap:balance;margin:0}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);padding:8px 14px;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--esp);color:#f6eee8;padding-top:calc(clamp(20px,3vw,40px) + env(safe-area-inset-top))}
+.top h1{font-size:clamp(30px,4vw,46px);font-weight:800}
+.top .mut{color:#c9b8ab}
+.hd{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.save{font-size:14px;color:#c9b8ab}
+.mk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.q{background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:14px}
+.q label{display:block;font-size:14px;color:#d9c9bd;margin-bottom:6px}
+.q input{background:#00000040;border-color:#ffffff33;color:#fff;font-size:22px;font-weight:700}
+.q .d{margin-top:8px;font-size:14px;color:#d9c9bd}
+.up{color:#ff8a80}.dn{color:#9fd88a}
+.iv{display:inline-block;margin-top:8px;font-size:14px;color:#f6eee8;text-underline-offset:3px;min-height:24px}
+.ref{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;font-size:14px;color:#c9b8ab}
+.ref button{background:transparent;border-color:#ffffff44;color:#f6eee8;font-size:14px}
+.ref a{color:#f6eee8}
+.tip{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#ffffff14;border:1px solid #ffffff2a;font-size:14px;color:#f6eee8}
+@media(max-width:860px){.mk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="top band"><div class="wrap">
+  <div class="hd">
+    <div><h1>Listino caffè</h1><div class="mut">Grani · capsule · cialde — prezzi € per confezione, IVA esclusa</div></div>
+    <div><span class="save" id="saveSt">Caricamento…</span> <button id="inst" hidden class="pri">Installa app</button></div>
+  </div>
+  <p class="tip" id="iosTip" hidden>Per installarla su iPhone: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.</p>
+  <div class="mk">
+    <div class="q"><label for="cAra">Arabica ICE New York · c$/lb</label><input id="cAra" inputmode="decimal"><div class="d" id="dAra"></div><a class="iv" href="https://it.investing.com/commodities/us-coffee-c" target="_blank" rel="noopener">Quotazione su Investing.com ↗</a></div>
+    <div class="q"><label for="cRob">Robusta ICE Londra · $/t</label><input id="cRob" inputmode="decimal"><div class="d" id="dRob"></div><a class="iv" href="https://it.investing.com/commodities/london-coffee" target="_blank" rel="noopener">Quotazione su Investing.com ↗</a></div>
+    <div class="q"><label for="cFx">Cambio EUR/USD · $ per 1 €</label><input id="cFx" inputmode="decimal"><div class="d" id="dFx"></div><a class="iv" href="https://it.investing.com/currencies/eur-usd" target="_blank" rel="noopener">Cambio su Investing.com ↗</a></div>
+    <div class="q"><label for="cDate">Data quotazione</label><input id="cDate" type="date"><div class="d">Riferimento: <span id="rDate"></span></div></div>
+  </div>
+  <div class="ref">
+    <span id="refTxt"></span>
+    <button id="editRef">Modifica riferimento</button>
+    <button id="setRef">Usa le quotazioni attuali come riferimento</button>
+    <span>Investing.com: Arabica in c$/lb (US Coffee C), Robusta in $/t (London Coffee)</span>
+  </div>
+  <div class="ref" style="margin-top:18px"><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#f6eee8;font-weight:600"><input type="checkbox" id="manOn" style="width:22px;height:22px;min-height:0;accent-color:#d2352b"> Usa i miei costi del crudo al posto della borsa</label><span id="manNote"></span></div>
+  <div id="manBox" hidden class="mk" style="margin-top:14px">
+    <div class="q"><label for="manA">Costo Arabica crudo · €/kg</label><input id="manA" inputmode="decimal"></div>
+    <div class="q"><label for="manR">Costo Robusta crudo · €/kg</label><input id="manR" inputmode="decimal"></div>
+  </div>
+  <div id="refBox" hidden class="mk" style="margin-top:14px">
+    <div class="q"><label for="rAra">Riferimento Arabica c$/lb</label><input id="rAra" inputmode="decimal"></div>
+    <div class="q"><label for="rRob">Riferimento Robusta $/t</label><input id="rRob" inputmode="decimal"></div>
+    <div class="q"><label for="rFx">Riferimento EUR/USD</label><input id="rFx" inputmode="decimal"></div>
+    <div class="q"><label for="rDt">Data riferimento</label><input id="rDt" type="date"></div>
+  </div>
+</div></header>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 max(4vw,16px);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs a{padding:14px 14px 12px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--acc)}
+.view[hidden]{display:none}
+</style>
+<nav class="tabs"><a href="#listino">Listino</a><a href="#distinte">Distinte base</a><a href="#su-misura">Miscela su misura</a><a href="#costi">Costi su misura</a><a href="#miscele">Crudo e miscele</a><a href="#sconti">Sconti e dati</a></nav>
+
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:8px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px;border-bottom:1px solid var(--line)}
+tr.g td{background:var(--soft);font-weight:700;font-size:14px;padding-top:14px}
+td .pk{display:block;font-size:13px;color:var(--mut)}
+td.pp{font-weight:800}
+td.neg{color:var(--acc2);font-weight:700}
+.mk2{width:76px;min-height:36px;padding:5px 6px;text-align:right}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chips button{min-height:36px;padding:4px 12px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.offer{border:2px solid var(--ink);border-radius:14px;padding:18px;position:sticky;top:70px}
+.offer h2{font-size:22px;margin-bottom:12px}
+.offer label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.big{font-size:clamp(38px,5vw,52px);font-weight:800;line-height:1;margin:16px 0 4px;font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:7px 0;font-size:15px}
+.kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<main>
+<section class="view band" id="v-listino"><div class="wrap lay">
+  <div>
+    <div class="chips" id="chips"></div>
+    <div class="scroll"><table id="tList"></table></div>
+    <p class="mut">Prezzo 1 pedana = costo di oggi × (1 + ricarico), arrotondato al centesimo. In rosso i prezzi scontati sotto il costo.</p>
+  </div>
+  <aside class="offer">
+    <h2>Offerta rapida</h2>
+    <label for="oP">Prodotto</label><select id="oP"></select>
+    <label for="oN">Pedane ordinate</label><input id="oN" type="number" min="1" step="1" value="12">
+    <div class="big" id="oPrice">–</div><div class="mut" id="oUnit"></div>
+    <div style="margin-top:12px" id="oKv"></div>
+    <button id="oCopy" style="width:100%;margin-top:12px">Copia testo offerta</button>
+    <div class="mut" id="oMsg" style="margin-top:6px"></div>
+  </aside>
+</div></section>
+
+<style>
+.dgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.plist{display:flex;flex-direction:column;gap:4px}
+.plist button{text-align:left;background:transparent;border-color:transparent;font-weight:500}
+.plist button[aria-pressed=true]{background:var(--soft);border-color:var(--line);font-weight:700}
+.plist .ln{font-size:13px;color:var(--mut);margin:10px 0 2px 4px}
+.f2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.f2 label{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}
+@media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr)}}
+.comp td{padding:5px 6px}.comp input[type=checkbox]{width:22px;height:22px;min-height:0}
+.comp .v{width:110px;text-align:right}
+.x{min-height:36px;padding:2px 10px;background:transparent}
+.tot{font-weight:800;font-size:17px}
+h2.s{font-size:26px;margin-bottom:6px}
+</style>
+<section class="view band" id="v-distinte" hidden><div class="wrap dgrid">
+  <div class="plist" id="pList"></div>
+  <div id="pEd"></div>
+</div></section>
+
+<style>
+.cm{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+@media(max-width:900px){.cm{grid-template-columns:minmax(0,1fr)}}
+.cm label{display:block;font-size:14px;color:var(--mut);margin:14px 0 4px}
+.split{height:58px;border-radius:10px;overflow:hidden;display:flex;font-weight:700;color:#fff;margin:6px 0 4px}
+.split div{display:flex;align-items:center;padding:0 14px;white-space:nowrap;overflow:hidden;transition:flex-basis .2s}
+.sa{background:#6f8f3a}.sr{background:#7a4a2e}
+input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--acc)}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.r2{grid-template-columns:minmax(0,1fr)}}
+.pzc{min-height:40px;padding:4px 14px}.pzc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.res{border:2px solid var(--ink);border-radius:14px;padding:18px;position:sticky;top:70px}
+.sens{background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px}
+.sens b{white-space:nowrap}
+</style>
+<section class="view band" id="v-su-misura" hidden><div class="wrap cm">
+ <div>
+  <h2 class="s">Miscela su misura</h2>
+  <p class="mut">Componi una miscela Arabica/Robusta a piacere: il prezzo usa il formato scelto (imballo, lavorazione, kg di caffè) e le quotazioni di oggi.</p>
+  <label for="mF">Formato</label><select id="mF"></select>
+  <div id="pzBox">
+   <label for="mPz">Pezzi per confezione</label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="pzChips"></div>
+   <div class="r2">
+    <div><label for="mPz">Numero di pezzi (libero)</label><input id="mPz" type="number" min="1" step="1"></div>
+    <div><label for="mBox">Costo scatola/cartoncino € (vuoto = automatico)</label><input id="mBox" inputmode="decimal"></div>
+   </div>
+   <div class="mut" id="pzNote" style="margin-top:6px"></div>
+  </div>
+  <label for="mA">Arabica <b id="mAv"></b> · Robusta <b id="mRv"></b></label>
+  <div class="split" aria-hidden="true"><div class="sa" id="bA"></div><div class="sr" id="bR"></div></div>
+  <input id="mA" type="range" min="0" max="100" step="5">
+  <div class="r2">
+   <div><label for="mAn">% Arabica (preciso)</label><input id="mAn" type="number" min="0" max="100" step="1"></div>
+   <div><label for="mAs">Arabica: quota Centro America sul totale Arabica</label><input id="mAs" type="number" min="0" max="100" step="5"></div>
+   <div><label for="mRo">Origine Robusta</label><select id="mRo"></select></div>
+   <div><label for="mMk">Ricarico %</label><input id="mMk" inputmode="decimal"></div>
+   <div><label for="mQ">Quantità ordinata</label><div style="display:flex;gap:8px"><input id="mQ" type="number" min="1" step="1" style="flex:1"><select id="mU" style="width:auto;flex:none"><option value="pal">pedane</option><option value="ct">container</option></select></div><div class="mut" id="mQh" style="margin-top:4px"></div></div>
+   <div><label for="mNm">Nome miscela</label><input id="mNm" placeholder="es. Miscela Bar 50/50"></div>
+  </div>
+  <div class="scroll" style="margin-top:22px"><table id="tCm"></table></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center"><button id="mSave">Salva come miscela</button><span class="mut" id="mSaveMsg"></span></div>
+  <p class="mut">Le miscele salvate compaiono in "Crudo e miscele" e si possono assegnare ai prodotti nelle Distinte base.</p>
+ </div>
+ <aside class="res">
+  <h2 style="font-size:22px">Prezzo offerta</h2>
+  <div class="big" id="mPrice">–</div><div class="mut" id="mUnit"></div>
+  <div style="margin-top:12px" id="mKv"></div>
+  <div class="sens" id="mSens"></div>
+  <button id="mCopy" style="width:100%;margin-top:12px">Copia testo offerta</button>
+  <div class="mut" id="mMsg" style="margin-top:6px"></div>
+ </aside>
+</div></section>
+<style>
+.f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 10px}
+.f4 label{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}
+@media(max-width:760px){.f4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tCc td.num .pk{text-align:right}
+#tCcRows input:not(.mk2){min-width:170px}#tCcRows select{min-width:210px}
+</style>
+<section class="view band" id="v-costi" hidden><div class="wrap">
+ <h2 class="s">Costi su misura</h2>
+ <p class="mut">Inserisci i tuoi costi del crudo (per esempio l'offerta di un fornitore), poi aggiungi le referenze da preparare: per ognuna scegli nome, formato, composizione Arabica/Robusta e ricarico. L'app calcola costo, prezzo e margine di ogni referenza per ogni scaglione di quantità. Qui non si usano le quotazioni di borsa.</p>
+ <div class="f4">
+  <div><label for="ccA">Costo Arabica crudo €/kg</label><input id="ccA" inputmode="decimal"></div>
+  <div><label for="ccR">Costo Robusta crudo €/kg</label><input id="ccR" inputmode="decimal"></div>
+ </div>
+ <p class="mut" id="ccInfo"></p>
+ <h3 style="margin:22px 0 8px;font-size:20px">Referenze</h3>
+ <div class="scroll"><table id="tCcRows" class="comp"></table></div>
+ <button id="ccAdd" style="margin-top:10px">+ Aggiungi referenza</button>
+ <h3 style="margin:28px 0 8px;font-size:20px">Costi e prezzi per quantità</h3>
+ <div class="scroll"><table id="tCc"></table></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center"><button id="ccCopy">Copia listino</button><span class="mut" id="ccMsg"></span></div>
+ <p class="mut">Sotto ogni prezzo c'è il margine sul prezzo; in rosso i prezzi sotto il costo. Costo = costi fissi del formato (dalle Distinte base) + kg di caffè × costo del tostato. Il decaffeinato e le Dolce Gusto (costo non scomposto) non sono tra i formati. Scaglioni e sconti si impostano in "Sconti e dati".</p>
+</div></section>
+<section class="view band" id="v-miscele" hidden><div class="wrap">
+  <h2 class="s">Crudo e miscele</h2>
+  <p class="mut">Costo del crudo = quotazione di borsa di oggi convertita in €/kg (Arabica da c$/lb, Robusta da $/t, al cambio inserito) + premio/costi extra, se li inserisci (differenziale d'origine, trasporto, dogana, decaffeinizzazione). Il tostato = crudo × fattore di calo.</p>
+  <div class="scroll"><table id="tOrig"></table></div>
+  <div class="f2" style="max-width:420px"><div><label for="roast">Fattore calo tostatura (kg crudo per 1 kg tostato)</label><input id="roast" inputmode="decimal"></div></div>
+  <div class="scroll"><table id="tBlend"></table></div>
+  <p class="mut">Le percentuali di ogni miscela devono fare 100%.</p>
+</div></section>
+
+<section class="view band" id="v-sconti" hidden><div class="wrap" style="max-width:760px">
+  <h2 class="s">Sconti per volume</h2>
+  <p class="mut">Lo sconto si sottrae al prezzo di listino a 1 pedana.</p>
+  <div class="f2">
+    <div><label for="ctype">Tipo di container</label><select id="ctype"></select></div>
+    <div><label for="ppc">Pedane per container</label><input id="ppc" type="number" min="1" step="1"></div>
+    <div><label for="dBase">Sconto calcolato</label><select id="dBase"><option value="conf">per confezione</option><option value="kg">per kg di caffè</option></select></div>
+  </div>
+  <p class="mut" id="ctNote"></p>
+  <div class="scroll"><table id="tTier"></table></div>
+  <h2 class="s" style="margin-top:36px">Backup e trasferimento dati</h2>
+  <p class="mut">I dati sono salvati solo su questo dispositivo. Per portarli su un altro telefono o computer, esporta il file qui e importalo sull'altro dispositivo. Esporta un backup ogni tanto: se cancelli i dati del browser, quelli non esportati si perdono.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button id="exp">Esporta dati</button><button id="impB">Importa dati</button><input id="imp" type="file" accept="application/json,.json" hidden><span class="mut" id="impMsg" role="status"></span>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;align-items:center">
+    <button id="reset">Ripristina tutti i valori iniziali</button><span id="resetQ" hidden>Tutte le modifiche andranno perse. <button id="resetY" class="pri">Sì, ripristina</button> <button id="resetN">Annulla</button></span>
+  </div>
+</div></section>
+</main>
+
+<script>
+{
+const DEF={
+ ref:{ara:265,rob:3025,fx:1.13,date:"2026-12-09"},cur:{ara:265,rob:3025,fx:1.13,date:"2026-12-09"},
+ v:4,roast:1.25,ppc:11,ctype:"20eur",dBase:"conf",
+ origins:[{n:"Robusta – linea grani",ix:"R",c:0,p:1},{n:"Robusta – capsule e cialde",ix:"R",c:0,p:1},{n:"Arabica Brasile Santos",ix:"A",c:0,p:1},{n:"Arabica Centro America",ix:"A",c:0,p:1},{n:"Robusta decaffeinato",ix:"R",c:1.3,p:1}],
+ blends:[{n:"Intenso",p:[1,0,0,0,0]},{n:"Supremo",p:[.8,0,.2,0,0]},{n:"Soave",p:[.6,0,.4,0,0]},{n:"Don Franco",p:[0,0,.7,.3,0]},{n:"Robusta capsule e cialde",p:[0,1,0,0,0]},{n:"Decaffeinato",p:[0,0,0,0,1]}],
+ tiers:[{n:"1 pedana",pal:1,d:0},{n:"10 pedane",pal:10,d:.1},{n:"1 container",ct:1,d:.15},{n:"2 container",ct:2,d:.2},{n:"3 container",ct:3,d:.25},{n:"4 container",ct:4,d:.3},{n:"5 container",ct:5,d:.35}],
+ products:[],
+ custom:{f:"",a:50,cs:0,ro:0,mk:.3,n:10,u:"pal",q:10,pz:0,box:null,name:""},
+ cc:{ara:5.3,rob:2,rows:[{n:"Miscela 50/50",f:"p1",a:50,mk:.2}]},
+ man:{on:false,ara:5.3,rob:2}
+};
+const LG=[["Energia",.33,1],["Gas",.29,1],["Manodopera",.18,1],["Packaging",.23,1],["Valvola salva aroma",.05,1],["Termoretraibile",.08,1],["Pallettizzazione",.04,1],["Ammortamento macchinari",.34,1]];
+const G=(n)=>[...LG,["(vecchia distinta) Blister",.03,0],["(vecchia distinta) Alluminio",.16,0],["(vecchia distinta) Lavorazione",1,0],["(vecchia distinta) Pedana e imballaggio",.02,0]];
+const C=(est)=>[["Cartone",.6,1],["Alluminio",1.25,1],["Lavorazione esterna",est,1],["Lavorazione interna",.5,1]];
+const W=(k)=>{const t=k==3;return [["Spese extra",t?.09:.03,1],["Cialdatrice",t?.3:.1,1],["Manodopera",t?.3:.1,1],["Lavorazione",t?.9:.3,1],[t?"Cartone":"Cartoncino",t?.75:.48,1],["Alluminio",t?1.85:.62,1],["Azoto / CO2",t?.15:.05,1],["Etichette",.02,1],["Carta filtro",t?.69:.23,1]]};
+let id=0;const P=(line,name,pack,blend,kg,comps,ppal=0,mk=.3)=>({id:"p"+(++id),line,name,pack,blend,kg,mk,ppal,comps:comps.map(([n,v,i])=>({n,v,i:!!i}))});
+DEF.products=[
+ P("Grani","Intenso","Busta 1 kg","Intenso",1,G(),504),P("Grani","Supremo","Busta 1 kg","Supremo",1,G(),504),
+ P("Grani","Soave","Busta 1 kg","Soave",1,G(),504),P("Grani","Don Franco","Busta 1 kg","Don Franco",1,G(),504),
+ P("Capsule","Lavazza Point","Box 100 capsule","Robusta capsule e cialde",.8,[...C(4.6),["Costi supplementari",.66,0]],96),
+ P("Capsule","A Modo Mio","Box 100 capsule","Robusta capsule e cialde",.8,[...C(4.6),["Costi supplementari",.66,0]],96),
+ P("Capsule","Nespresso","Box 100 capsule","Robusta capsule e cialde",.6,[...C(3.95),["Costi supplementari",.5,0]],96),
+ P("Capsule","Dolce Gusto","Box 100 capsule","",0,[["Costo complessivo (non scomposto)",11.8,1]],96),
+ P("Cialde","Cialde DECA con kit","Box 50 cialde","Decaffeinato",.4,[...W(0),["Kit accessori",1.05,1],["Supplemento kit",.45,0]],200),
+ P("Cialde","Cialde con kit","Box 50 cialde","Robusta capsule e cialde",.4,[...W(0),["Kit accessori",.8,1],["Supplemento kit",.45,0]],200),
+ P("Cialde","Cialde","Box 50 cialde","Robusta capsule e cialde",.4,W(0),200),
+ P("Cialde","Cialde","Box 150 cialde","Robusta capsule e cialde",1.2,[...W(3),["Supplemento kit",1.25,0]],96),
+ P("Conto terzi","Lavorazione grani c/terzi","Per kg","",0,[...LG,["Utile lavorazione c/terzi",.4,1]],504,0)
+];
+const KEY="listino-caffe-v1";
+let S=JSON.parse(JSON.stringify(DEF));
+const $=(q)=>document.getElementById(q);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=(v,d=2)=>new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",minimumFractionDigits:d,maximumFractionDigits:d}).format(v||0);
+const nf=(v,d=2)=>new Intl.NumberFormat("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v||0);
+const pct=(v)=>new Intl.NumberFormat("it-IT",{style:"percent",maximumFractionDigits:1}).format(v||0);
+const num=(s)=>{let t=String(s).trim().replace(/\s|€|%/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"");const v=parseFloat(t);return isFinite(v)?v:0};
+const ni=(v,d=2)=>new Intl.NumberFormat("it-IT",{minimumFractionDigits:0,maximumFractionDigits:d,useGrouping:false}).format(v||0);
+const fmtDate=(s)=>s?s.split("-").reverse().join("/"):"–";
+const r2=(v)=>Math.round(v*100)/100;
+
+/* ---- calcolo ---- */
+const eurKgA=(q)=>q.ara/100*2.20462/(q.fx||1), eurKgR=(q)=>q.rob/1000/(q.fx||1);
+function calc(){
+ const dA=eurKgA(S.cur)-eurKgA(S.ref), dR=eurKgR(S.cur)-eurKgR(S.ref);
+ const mo=S.man&&S.man.on;const og=S.origins.map(o=>{const n=mo?(o.ix=="A"?S.man.ara:S.man.rob):(o.ix=="A"?eurKgA(S.cur):eurKgR(S.cur)),b=mo?n:(o.ix=="A"?eurKgA(S.ref):eurKgR(S.ref));return {...o,mk:n,base:b+o.c,d:n-b,now:n+o.c}});
+ const bl={};S.blends.forEach(b=>{const gb=b.p.reduce((s,x,i)=>s+x*(og[i]?.base||0),0),gn=b.p.reduce((s,x,i)=>s+x*(og[i]?.now||0),0);bl[b.n]={gb,gn,rb:gb*S.roast,rn:gn*S.roast,tot:b.p.reduce((a,x)=>a+x,0)}});
+ const tiers=S.tiers.map(t=>({...t,min:t.ct?t.ct*S.ppc:t.pal}));
+ const pr=S.products.map(p=>{const fix=p.comps.filter(c=>c.i).reduce((s,c)=>s+c.v,0),b=bl[p.blend];
+  const cb=b&&p.kg?p.kg*b.rb:0,cn=b&&p.kg?p.kg*b.rn:0,base=fix+cb,now=fix+cn,price=r2(now*(1+p.mk));
+  const tp=tiers.map(t=>Math.max(0,r2(price-t.d*(S.dBase=="kg"?p.kg:1))));
+  return {...p,fix,cb,cn,base,now,price,tp}});
+ return {dA,dR,og,bl,tiers,pr};
+}
+const tierFor=(tiers,n)=>{let k=0;tiers.forEach((t,i)=>{if(n>=t.min)k=i});return k};
+
+/* ---- salvataggio (solo su questo dispositivo) ---- */
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(S));$("saveSt").textContent="Salvato · "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}
+ catch(e){$("saveSt").textContent="Impossibile salvare su questo dispositivo"}
+}
+const PP={"Busta 1 kg":504,"Box 100 capsule":96,"Box 50 cialde":200,"Box 150 cialde":96,"Confezione":96};
+function migrate(){if((S.v||0)<3){
+ S.products.forEach(p=>{if(!p.ppal&&PP[p.pack])p.ppal=PP[p.pack];
+  if(p.line=="Grani"&&!p.comps.some(c=>c.n=="Energia")){p.comps=[...LG.map(([n,v])=>({n,v,i:true})),...p.comps.filter(c=>!/valvola|^cartone$/i.test(c.n)).map(c=>({...c,n:"(vecchia distinta) "+c.n,i:false}))]}
+  if(p.name=="Dolce Gusto"&&p.pack=="Confezione")p.pack="Box 100 capsule"});
+ if(!S.products.some(p=>p.line=="Conto terzi"))S.products.push({id:"pct",line:"Conto terzi",name:"Lavorazione grani c/terzi",pack:"Per kg",blend:"",kg:0,mk:0,ppal:504,comps:[...LG.map(([n,v])=>({n,v,i:true})),{n:"Utile lavorazione c/terzi",v:.4,i:true}]});
+ S.v=3}
+ if(S.v<4){S.origins.forEach(o=>{o.c=/deca/i.test(o.n)?1.3:0;o.p=1});S.v=4}}
+function load(obj){try{const o=typeof obj=="string"?JSON.parse(obj):obj;if(o&&o.products&&o.origins){S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.custom=Object.assign({},DEF.custom,o.custom||{});S.cc=Object.assign(JSON.parse(JSON.stringify(DEF.cc)),o.cc||{});S.man=Object.assign({},DEF.man,o.man||{});if(!Array.isArray(S.cc.rows)){const a0=S.cc.a??50;S.cc.rows=[{n:`Miscela ${a0}/${100-a0}`,f:"p1",a:a0,mk:S.cc.mk??.2}]}if(!o.v){S.v=2;S.ppc=11;S.ctype="20eur";S.custom.u="pal";S.custom.q=S.custom.n||10}}}catch(e){}migrate()}
+try{const l=localStorage.getItem(KEY);if(l)load(l)}catch(e){}
+
+/* ---- render ---- */
+let filt="Tutti",sel=S.products[0]?.id;
+function renderTop(R){
+ $("cAra").value=ni(S.cur.ara);$("cRob").value=ni(S.cur.rob,0);$("cFx").value=ni(S.cur.fx,4);$("cDate").value=S.cur.date||"";
+ $("rAra").value=ni(S.ref.ara);$("rRob").value=ni(S.ref.rob,0);$("rFx").value=ni(S.ref.fx,4);$("rDt").value=S.ref.date||"";
+ const dl=(v,u)=>`<span class="${v>0.0005?"up":v<-0.0005?"dn":""}">${v>0?"+":""}${u(v)}</span>`;
+ $("dAra").innerHTML=`${eur(eurKgA(S.cur),3)}/kg crudo · ${dl(R.dA,v=>eur(v,3))}/kg`;
+ $("dRob").innerHTML=`${eur(eurKgR(S.cur),3)}/kg crudo · ${dl(R.dR,v=>eur(v,3))}/kg`;
+ $("dFx").innerHTML=`Riferimento ${nf(S.ref.fx,4)}`;
+ $("rDate").textContent=fmtDate(S.ref.date);
+ $("manOn").checked=!!S.man.on;$("manBox").hidden=!S.man.on;$("manA").value=ni(S.man.ara,3);$("manR").value=ni(S.man.rob,3);$("manNote").textContent=S.man.on?"Attivo: tutti i prezzi usano questi costi, la borsa è ignorata.":"Disattivo: i costi seguono le quotazioni di borsa.";
+ $("refTxt").textContent=`Riferimento (costi distinte): Arabica ${nf(S.ref.ara)} c$/lb · Robusta ${nf(S.ref.rob,0)} $/t · cambio ${nf(S.ref.fx,4)}`;
+}
+function renderList(R){
+ const lines=["Tutti",...new Set(S.products.map(p=>p.line))];
+ $("chips").innerHTML=lines.map(l=>`<button data-l="${esc(l)}" aria-pressed="${l==filt}">${esc(l)}</button>`).join("");
+ let h=`<thead><tr><th>Prodotto</th><th>Costo distinta</th><th>Costo oggi</th><th>Δ</th><th>Ricarico</th><th>1 pedana</th>${R.tiers.slice(1).map(t=>`<th>${esc(t.n)}</th>`).join("")}</tr></thead><tbody>`;
+ let last="";
+ R.pr.filter(p=>filt=="Tutti"||p.line==filt).forEach(p=>{
+  if(p.line!=last){last=p.line;h+=`<tr class="g"><td colspan="${6+R.tiers.length-1}">${esc(p.line)}</td></tr>`}
+  const d=p.now-p.base;
+  h+=`<tr><td><b>${esc(p.name)}</b><span class="pk">${esc(p.pack)}</span></td><td class="num">${eur(p.base)}</td><td class="num">${eur(p.now)}</td><td class="num ${d>0.0005?"neg":""}">${Math.abs(d)<0.0005?"–":(d>0?"+":"")+nf(d,3)}</td>
+  <td class="num"><input class="mk2" data-mk="${p.id}" value="${ni(p.mk*100,1)}" inputmode="decimal" aria-label="Ricarico ${esc(p.name)} %"> %</td>
+  <td class="num pp">${eur(p.tp[0])}</td>${p.tp.slice(1).map(v=>`<td class="num ${v<p.now?"neg":""}">${eur(v)}</td>`).join("")}</tr>`});
+ $("tList").innerHTML=h+"</tbody>";
+}
+function renderOffer(R){
+ const s=$("oP"),cur=s.value||R.pr[1]?.id;
+ s.innerHTML=R.pr.map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(p.pack)}</option>`).join("");s.value=cur;
+ const p=R.pr.find(x=>x.id==s.value);if(!p)return;
+ const n=Math.max(1,Math.floor(num($("oN").value)||1)),k=tierFor(R.tiers,n),t=R.tiers[k],u=p.tp[k];
+ $("oPrice").textContent=eur(u);$("oUnit").textContent=`per ${p.pack.toLowerCase()} · scaglione ${t.n}`;
+ const tot=p.ppal?u*p.ppal*n:null,marg=u?(u-p.now)/u:0;
+ const next=R.tiers[k+1];
+ $("oKv").innerHTML=[["Listino 1 pedana",eur(p.price)],["Sconto applicato",eur(p.price-u)],["Costo oggi",eur(p.now)],["Margine sul prezzo",pct(marg)],
+  ["Confezioni per pedana",p.ppal?nf(p.ppal,0):"da inserire in Distinte"],["Valore ordine",tot!=null?eur(tot):"–"],
+  ...(next?[["Prossimo scaglione",`${esc(next.n)} da ${next.min} pedane`]]:[])].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`).join("");
+ $("oCopy").dataset.t=`${p.name} – ${p.pack}\nQuantità: ${n} pedane${p.ppal?` (${nf(p.ppal*n,0)} confezioni)`:""}\nPrezzo unitario: ${eur(u)} (listino ${eur(p.price)}, scaglione ${t.n})${tot!=null?`\nTotale: ${eur(tot)}`:""}\nPrezzi IVA esclusa, quotazioni del ${fmtDate(S.cur.date)}.`;
+}
+function renderDist(R){
+ let h="",last="";
+ R.pr.forEach(p=>{if(p.line!=last){last=p.line;h+=`<div class="ln">${esc(p.line)}</div>`}
+  h+=`<button data-sel="${p.id}" aria-pressed="${p.id==sel}">${esc(p.name)} <span class="mut">· ${esc(p.pack)}</span></button>`});
+ h+=`<button id="addP" style="margin-top:10px">+ Nuovo prodotto</button>`;
+ $("pList").innerHTML=h;
+ const p=R.pr.find(x=>x.id==sel)||R.pr[0];if(!p){$("pEd").innerHTML="";return}sel=p.id;
+ const opt=(arr,v)=>arr.map(o=>`<option ${o==v?"selected":""}>${esc(o)}</option>`).join("");
+ $("pEd").innerHTML=`<h2 class="s">${esc(p.name)} <span class="mut">· ${esc(p.pack)}</span></h2>
+ <div class="f2">
+  <div><label>Nome</label><input data-f="name" value="${esc(p.name)}"></div>
+  <div><label>Confezione</label><input data-f="pack" value="${esc(p.pack)}"></div>
+  <div><label>Linea</label><input data-f="line" value="${esc(p.line)}"></div>
+  <div><label>Miscela</label><select data-f="blend"><option value="">— nessuna (non indicizzato)</option>${opt(S.blends.map(b=>b.n),p.blend)}</select></div>
+  <div><label>Kg caffè tostato per confezione</label><input data-f="kg" inputmode="decimal" value="${ni(p.kg,3)}"></div>
+  <div><label>Confezioni per pedana</label><input data-f="ppal" inputmode="numeric" value="${p.ppal||""}" placeholder="es. 480"></div>
+ </div>
+ <div class="scroll"><table class="comp"><thead><tr><th>Incl.</th><th>Componente</th><th>€ / confezione</th><th></th></tr></thead><tbody>
+ ${p.comps.map((c,i)=>`<tr><td><input type="checkbox" data-ci="${i}" ${c.i?"checked":""} aria-label="Includi ${esc(c.n)}"></td><td><input data-cn="${i}" value="${esc(c.n)}"></td><td class="num"><input class="v" data-cv="${i}" inputmode="decimal" value="${ni(c.v,3)}"></td><td><button class="x" data-cx="${i}" aria-label="Elimina ${esc(c.n)}">✕</button></td></tr>`).join("")}
+ <tr><td></td><td colspan="3"><button id="addC">+ Aggiungi voce</button></td></tr>
+ <tr><td></td><td>Totale voci incluse</td><td class="num">${eur(p.fix,3)}</td><td></td></tr>
+ <tr><td></td><td>Caffè ${esc(p.blend||"")} · ${nf(p.kg,3)} kg — da distinta / oggi</td><td class="num">${eur(p.cb,3)} / ${eur(p.cn,3)}</td><td></td></tr>
+ <tr><td></td><td class="tot">Costo oggi</td><td class="num tot">${eur(p.now)}</td><td></td></tr>
+ </tbody></table></div>
+ <p class="mut">Le voci senza spunta (es. valvola, costi supplementari) non entrano nel costo. ${p.kg&&p.blend?"":"Questo prodotto non segue la borsa: indica miscela e kg di caffè per collegarlo alle quotazioni."}</p>
+ <button id="delP" style="margin-top:8px">Elimina prodotto</button> <span id="delQ" hidden>Eliminare ${esc(p.name)}? <button id="delY" class="pri">Elimina</button> <button id="delN">Annulla</button></span>`;
+}
+function renderMix(R){
+ $("tOrig").innerHTML=`<thead><tr><th>Origine</th><th>Indice</th><th>${S.man&&S.man.on?"Costo manuale €/kg":"Borsa oggi €/kg"}</th><th>Premio / costi extra €/kg</th><th>Costo crudo oggi €/kg</th></tr></thead><tbody>${R.og.map((o,i)=>`<tr><td><b>${esc(o.n)}</b></td><td class="num"><select data-oi="${i}" style="width:auto"><option value="A" ${o.ix=="A"?"selected":""}>Arabica</option><option value="R" ${o.ix=="R"?"selected":""}>Robusta</option></select></td><td class="num">${eur(o.mk,3)}</td><td class="num"><input class="mk2" style="width:90px" data-oc="${i}" value="${ni(o.c,3)}" inputmode="decimal" aria-label="Premio ${esc(o.n)} €/kg"></td><td class="num pp">${eur(o.now,3)}</td></tr>`).join("")}</tbody>`;
+ $("roast").value=ni(S.roast);
+ $("tBlend").innerHTML=`<thead><tr><th>Miscela</th>${S.origins.map(o=>`<th>${esc(o.n.replace("Arabica ","").replace("Robusta – ","Rob. "))}</th>`).join("")}<th>Totale</th><th>Tostato distinta</th><th>Tostato oggi</th></tr></thead><tbody>${S.blends.map((b,i)=>{const x=R.bl[b.n];return `<tr><td><b>${esc(b.n)}</b></td>${b.p.map((v,j)=>`<td class="num"><input class="mk2" data-bp="${i}-${j}" value="${ni(v*100,1)}" inputmode="decimal"></td>`).join("")}<td class="num ${Math.abs(x.tot-1)>1e-4?"neg":""}">${pct(x.tot)}</td><td class="num">${eur(x.rb,3)}</td><td class="num pp">${eur(x.rn,3)}</td></tr>`}).join("")}</tbody>`;
+}
+const CT=[["20eur","20 ft – pedane EUR 120×80",11],["20ind","20 ft – pedane 120×100",10],["40eur","40 ft – pedane EUR 120×80",24],["40ind","40 ft – pedane 120×100",21],["cus","Personalizzato",0]];
+function renderTier(R){
+ $("ctype").innerHTML=CT.map(c=>`<option value="${c[0]}" ${c[0]==S.ctype?"selected":""}>${c[1]}${c[2]?` (${c[2]} pedane)`:""}</option>`).join("");
+ $("ctNote").textContent="Carico su un solo piano. Un 20 ft standard porta 11 pedane EUR 120×80 o 10 pedane 120×100; con pedane sovrapponibili il numero può raddoppiare, entro il peso massimo del container (circa 21–28 t). Per prodotti con altre pedane scegli Personalizzato.";
+ $("ppc").value=S.ppc;$("dBase").value=S.dBase;
+ $("tTier").innerHTML=`<thead><tr><th>Scaglione</th><th>Pedane minime</th><th>Sconto €</th></tr></thead><tbody>${R.tiers.map((t,i)=>`<tr><td><b>${esc(t.n)}</b></td><td class="num">${t.ct?`${t.min} <span class="mut">(${t.ct} × ${S.ppc})</span>`:`<input class="mk2" data-tp="${i}" value="${t.pal}" inputmode="numeric">`}</td><td class="num"><input class="mk2" style="width:90px" data-td="${i}" value="${ni(t.d)}" inputmode="decimal"></td></tr>`).join("")}</tbody>`;
+}
+function custom(R,c,f){
+ const iA=S.origins.findIndex(o=>o.ix=="A"&&/santos|brasil/i.test(o.n)),iC=S.origins.findIndex(o=>o.ix=="A"&&/centro/i.test(o.n));
+ const a=Math.min(1,Math.max(0,c.a/100)),cs=Math.min(1,Math.max(0,c.cs/100));
+ const p=S.origins.map(()=>0);
+ const ia=iA>=0?iA:S.origins.findIndex(o=>o.ix=="A"),ic=iC>=0?iC:ia;
+ if(ia>=0){p[ia]+=a*(1-cs);p[ic]+=a*cs}
+ if(S.origins[c.ro])p[c.ro]+=1-a;
+ const g=p.reduce((s,x,i)=>s+x*R.og[i].now,0),rt=g*S.roast,coffee=f.kg*rt,cost=f.fix+coffee,price=r2(cost*(1+c.mk));
+ const tp=R.tiers.map(t=>Math.max(0,r2(price-t.d*(S.dBase=="kg"?f.kg:1))));
+ const kgA=a*f.kg*S.roast,kgR=(1-a)*f.kg*S.roast;
+ const sA=10/100*2.20462/(S.cur.fx||1)*kgA,sR=100/1000/(S.cur.fx||1)*kgR;
+ return {p,g,rt,coffee,cost,price,tp,sA,sR};
+}
+const pzOf=(p)=>{const m=/(\d+)\s*(capsul|ciald)/i.exec(p.pack||"");return m?+m[1]:0};
+const isBox=(n)=>/cartone|cartoncino/i.test(n), isFixed=(n)=>/cartone|cartoncino|etichett/i.test(n);
+function fmtEff(f,c){
+ const b=pzOf(f);if(!b)return {...f,base:0,pzN:0,autoBox:null};
+ const n=c.pz>0?c.pz:b,k=n/b;let autoBox=null;
+ const fix=f.comps.filter(x=>x.i).reduce((s,x)=>{if(isBox(x.n)){autoBox=x.v;return s+(c.box!=null?c.box:x.v)}return s+(isFixed(x.n)?x.v:x.v*k)},0);
+ return {...f,fix,kg:f.kg*k,pack:f.pack.replace(/\d+/,n),ppal:f.ppal?Math.floor(f.ppal*b/n):0,base:b,pzN:n,autoBox};
+}
+function renderCustom(R){
+ const c=S.custom,fs=R.pr.filter(p=>p.kg>0);if(!fs.length)return;
+ if(!fs.find(p=>p.id==c.f))c.f=fs[0].id;
+ $("mF").innerHTML=fs.map(p=>`<option value="${p.id}" ${p.id==c.f?"selected":""}>${esc(p.pack)} — formato di ${esc(p.name)} (${nf(p.kg,3)} kg)</option>`).join("");
+ $("mRo").innerHTML=S.origins.map((o,i)=>o.ix=="R"?`<option value="${i}" ${i==c.ro?"selected":""}>${esc(o.n)}</option>`:"").join("");
+ const f0=fs.find(p=>p.id==c.f),f=fmtEff(f0,c),x=custom(R,c,f);
+ $("pzBox").hidden=!f.base;
+ if(f.base){const opts=[...new Set([10,16,20,100,f.base])].sort((a,b)=>a-b);
+  $("pzChips").innerHTML=opts.map(n=>`<button class="pzc" data-pz="${n}" aria-pressed="${n==f.pzN}">${n}${n==f.base?" (base)":""}</button>`).join("");
+  $("mPz").value=f.pzN;$("mBox").value=c.box!=null?ni(c.box,3):"";$("mBox").placeholder=f.autoBox!=null?"auto: "+ni(f.autoBox,3):"";
+  $("pzNote").textContent=`${nf(f.kg/f.pzN*1000,1)} g di caffè per pezzo · ${nf(f.kg,3)} kg per confezione. Le voci a pezzo (alluminio, lavorazione, filtri, azoto, kit…) si ricalcolano in proporzione dal box da ${f.base}; scatola ed etichette restano a confezione.${f.ppal?` Confezioni per pedana stimate: ${nf(f.ppal,0)}.`:""}`;}
+ $("mA").value=c.a;$("mAn").value=c.a;$("mAs").value=c.cs;$("mMk").value=ni(c.mk*100,1);$("mQ").value=c.q;$("mU").value=c.u;c.n=c.u=="ct"?c.q*S.ppc:c.q;const ctl=(CT.find(x=>x[0]==S.ctype)||[,"container"])[1].split(" –")[0];$("mQh").textContent=c.u=="ct"?`= ${c.n} pedane (container ${ctl}, ${S.ppc} pedane ciascuno)`:`${S.ppc} pedane = 1 container ${ctl}`;$("mNm").value=c.name;
+ $("mAv").textContent=nf(c.a,0)+"%";$("mRv").textContent=nf(100-c.a,0)+"%";
+ $("bA").style.flexBasis=c.a+"%";$("bR").style.flexBasis=(100-c.a)+"%";$("bA").textContent=c.a>=12?"Arabica "+c.a+"%":"";$("bR").textContent=100-c.a>=12?"Robusta "+(100-c.a)+"%":"";
+ const k=tierFor(R.tiers,Math.max(1,c.n)),u=x.tp[k],tot=f.ppal?u*f.ppal*c.n:null;
+ $("mPrice").textContent=eur(u);const qtx=c.u=="ct"?`${c.q} container (${c.n} pedane)`:`${c.n} pedane`;$("mUnit").textContent=`per ${f.pack.toLowerCase()} · ${qtx} · scaglione ${R.tiers[k].n}`;
+ $("mKv").innerHTML=[["Crudo miscela",eur(x.g,3)+"/kg"],["Tostato miscela",eur(x.rt,3)+"/kg"],["Caffè per confezione",eur(x.coffee)],["Altri costi del formato",eur(f.fix)],["Costo totale oggi",eur(x.cost)],["Listino 1 pedana",eur(x.price)],["Margine sul prezzo",pct(u?(u-x.cost)/u:0)],["Valore ordine",tot!=null?eur(tot):"inserire conf./pedana"]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`).join("");
+ $("mSens").innerHTML=`<b>Se la borsa si muove</b>, il costo per confezione cambia di:<br>Arabica +10 c$/lb → <b>${eur(x.sA,3)}</b><br>Robusta +100 $/t → <b>${eur(x.sR,3)}</b>`;
+ $("tCm").innerHTML=`<thead><tr><th>Scaglione</th><th>Pedane da</th><th>Prezzo</th><th>Margine</th></tr></thead><tbody>${R.tiers.map((t,i)=>`<tr${i==k?' style="font-weight:800"':""}><td>${esc(t.n)}</td><td class="num">${t.min}</td><td class="num ${x.tp[i]<x.cost?"neg":""}">${eur(x.tp[i])}</td><td class="num">${pct(x.tp[i]?(x.tp[i]-x.cost)/x.tp[i]:0)}</td></tr>`).join("")}</tbody>`;
+ const nm=c.name||`Miscela ${c.a}% Arabica / ${100-c.a}% Robusta`;
+ $("mCopy").dataset.t=`${nm} – ${f.pack}\nComposizione: ${c.a}% Arabica${c.a&&c.cs?` (di cui ${c.cs}% Centro America)`:""}, ${100-c.a}% Robusta\nQuantità: ${qtx}${f.ppal?` (${nf(f.ppal*c.n,0)} confezioni)`:""}\nPrezzo unitario: ${eur(u)} (listino ${eur(x.price)}, scaglione ${R.tiers[k].n})${tot!=null?`\nTotale: ${eur(tot)}`:""}\nPrezzi IVA esclusa, quotazioni del ${fmtDate(S.cur.date)}.`;
+ $("mSave").dataset.p=JSON.stringify(x.p);$("mSave").dataset.n=nm;
+}
+function renderCosti(R){
+ const c=S.cc;
+ $("ccA").value=ni(c.ara,3);$("ccR").value=ni(c.rob,3);
+ $("ccInfo").textContent=`Per 1 kg di tostato servono ${nf(S.roast)} kg di crudo · Arabica tostata ${eur(c.ara*S.roast,3)}/kg · Robusta tostata ${eur(c.rob*S.roast,3)}/kg · container da ${S.ppc} pedane`;
+ const lab=p=>p.line=="Grani"?`Grani – ${p.pack}`:`${p.name} – ${p.pack}`;
+ const fm={},fs=[];R.pr.filter(p=>p.kg>0&&!/deca/i.test(p.blend+" "+p.name)).forEach(p=>{const l=lab(p);if(!fm[l]){fm[l]=p;fs.push(p)}});
+ const fmt=r=>{const q=R.pr.find(p=>p.id==r.f);return (q&&fm[lab(q)])||fs[0]};
+ $("tCcRows").innerHTML=`<thead><tr><th>Nome miscela</th><th>Formato</th><th>% Arabica</th><th>% Robusta</th><th>Ricarico %</th><th></th></tr></thead><tbody>${c.rows.map((r,i)=>{const f=fmt(r);return `<tr><td><input data-cr="${i}-n" value="${esc(r.n)}" aria-label="Nome miscela"></td><td><select data-cr="${i}-f" aria-label="Formato ${esc(r.n)}">${fs.map(p=>`<option value="${p.id}" ${f&&p.id==f.id?"selected":""}>${esc(lab(p))}</option>`).join("")}</select></td><td class="num"><input class="mk2" data-cr="${i}-a" value="${r.a}" inputmode="numeric" aria-label="% Arabica ${esc(r.n)}"></td><td class="num">${100-r.a}%</td><td class="num"><input class="mk2" data-cr="${i}-mk" value="${ni(r.mk*100,1)}" inputmode="decimal" aria-label="Ricarico ${esc(r.n)}"></td><td><button class="x" data-crx="${i}" aria-label="Elimina ${esc(r.n)}">✕</button></td></tr>`}).join("")}</tbody>`;
+ let h=`<thead><tr><th>Referenza</th><th>Costo</th>${R.tiers.map(t=>`<th>${esc(t.n)}</th>`).join("")}</tr></thead><tbody>`;const txt=[];
+ c.rows.forEach(r=>{const p=fmt(r);if(!p)return;
+  const a=Math.min(1,Math.max(0,r.a/100)),g=a*c.ara+(1-a)*c.rob,cost=p.fix+p.kg*g*S.roast,pr=r2(cost*(1+r.mk)),tp=R.tiers.map(t=>Math.max(0,r2(pr-t.d*(S.dBase=="kg"?p.kg:1))));
+  h+=`<tr><td><b>${esc(r.n)}</b><span class="pk">${esc(lab(p))} · ${r.a}% Arabica / ${100-r.a}% Robusta · crudo ${eur(g,3)}/kg</span></td><td class="num">${eur(cost)}</td>${tp.map((v,i)=>`<td class="num ${v<cost?"neg":""}${i==0?" pp":""}">${eur(v)}<span class="pk">${pct(v?(v-cost)/v:0)}</span></td>`).join("")}</tr>`;
+  txt.push(`${r.n} (${r.a}% Arabica / ${100-r.a}% Robusta) – ${lab(p)}: ${tp.map((v,i)=>R.tiers[i].n+" "+eur(v)).join(" · ")}`)});
+ if(!c.rows.length)h+=`<tr><td colspan="${2+R.tiers.length}" class="mut">Aggiungi una referenza per vedere costi e prezzi.</td></tr>`;
+ $("tCc").innerHTML=h+"</tbody>";
+ $("ccCopy").dataset.t=txt.join("\n")+`\nPrezzi per confezione, IVA esclusa.`;
+}
+let view="listino";
+function render(){const R=calc();renderTop(R);
+ if(view=="listino"){renderList(R);renderOffer(R)}else if(view=="distinte")renderDist(R);else if(view=="miscele")renderMix(R);else if(view=="su-misura")renderCustom(R);else if(view=="costi")renderCosti(R);else renderTier(R)}
+function route(){const h=location.hash.slice(1);view=["listino","distinte","su-misura","costi","miscele","sconti"].includes(h)?h:"listino";
+ document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!="v-"+view);
+ document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")=="#"+view));render()}
+const changed=()=>{save();render()};
+
+/* ---- backup ---- */
+async function exportData(){
+ const name="listino-caffe-"+new Date().toISOString().slice(0,10)+".json";
+ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
+ try{const file=new File([blob],name,{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Listino caffè – backup"});$("impMsg").textContent="File pronto da salvare o inviare.";return}}catch(e){if(e&&e.name=="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$("impMsg").textContent="File scaricato: "+name;
+}
+$("imp").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||!o.products||!o.origins)throw new Error("x");load(o);sel=S.products[0]?.id;save();render();$("impMsg").textContent="Dati importati."}
+ catch(_){$("impMsg").textContent="File non valido: scegli un file esportato da Listino caffè."}
+ e.target.value=""});
+
+/* ---- eventi ---- */
+const bindQ=(idn,obj,key)=>$(idn).addEventListener("change",e=>{S[obj][key]=e.target.type=="date"?e.target.value:num(e.target.value);changed()});
+bindQ("cAra","cur","ara");bindQ("cRob","cur","rob");bindQ("cFx","cur","fx");bindQ("cDate","cur","date");
+bindQ("rAra","ref","ara");bindQ("rRob","ref","rob");bindQ("rFx","ref","fx");bindQ("rDt","ref","date");
+$("editRef").onclick=()=>{$("refBox").hidden=!$("refBox").hidden};
+$("setRef").onclick=()=>{S.ref={...S.cur};changed();$("refTxt").textContent+=" — aggiornato"};
+window.addEventListener("hashchange",route);
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.l){filt=b.dataset.l;render()}
+ else if(b.dataset.sel){sel=b.dataset.sel;render()}
+ else if(b.dataset.cx){const p=S.products.find(x=>x.id==sel);p.comps.splice(+b.dataset.cx,1);changed()}
+ else if(b.id=="addC"){S.products.find(x=>x.id==sel).comps.push({n:"Nuova voce",v:0,i:true});changed()}
+ else if(b.id=="addP"){const np={id:"p"+Date.now(),line:"Nuova linea",name:"Nuovo prodotto",pack:"Confezione",blend:"",kg:0,mk:.3,ppal:0,comps:[]};S.products.push(np);sel=np.id;changed()}
+ else if(b.id=="delP")$("delQ").hidden=false;else if(b.id=="delN")$("delQ").hidden=true;
+ else if(b.id=="delY"){S.products=S.products.filter(x=>x.id!=sel);sel=S.products[0]?.id;changed()}
+ else if(b.id=="reset")$("resetQ").hidden=false;else if(b.id=="resetN")$("resetQ").hidden=true;
+ else if(b.id=="resetY"){S=JSON.parse(JSON.stringify(DEF));sel=S.products[0].id;$("resetQ").hidden=true;changed()}
+ else if(b.id=="exp")exportData();
+ else if(b.id=="impB")$("imp").click();
+ else if(b.dataset.pz){S.custom.pz=+b.dataset.pz;changed()}
+ else if(b.id=="mCopy"){navigator.clipboard?.writeText(b.dataset.t||"").then(()=>$("mMsg").textContent="Testo copiato.",()=>$("mMsg").textContent="Copia non consentita qui.")}
+ else if(b.id=="mSave"){const n=b.dataset.n,pp=JSON.parse(b.dataset.p||"[]");const ex=S.blends.find(x=>x.n==n);if(ex)ex.p=pp;else S.blends.push({n,p:pp});changed();$("mSaveMsg").textContent=(ex?"Aggiornata: ":"Salvata: ")+n}
+ else if(b.id=="ccAdd"){const fp=S.products.find(p=>p.kg>0);S.cc.rows.push({n:"Nuova miscela",f:fp?fp.id:"",a:50,mk:.2});changed()}
+ else if(b.dataset.crx){S.cc.rows.splice(+b.dataset.crx,1);changed()}
+ else if(b.id=="ccCopy"){navigator.clipboard?.writeText(b.dataset.t||"").then(()=>$("ccMsg").textContent="Testo copiato.",()=>$("ccMsg").textContent="Copia non consentita qui.")}
+ else if(b.id=="oCopy"){navigator.clipboard?.writeText(b.dataset.t||"").then(()=>$("oMsg").textContent="Testo copiato.",()=>$("oMsg").textContent="Copia non consentita qui.")}
+});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset,p=S.products.find(x=>x.id==sel);
+ if(d.cr){const [i,f]=d.cr.split("-"),r=S.cc.rows[+i];if(!r)return;if(f=="n")r.n=t.value;else if(f=="f")r.f=t.value;else if(f=="a")r.a=Math.round(Math.min(100,Math.max(0,num(t.value))));else if(f=="mk")r.mk=num(t.value)/100}
+ else if(d.mk){S.products.find(x=>x.id==d.mk).mk=num(t.value)/100}
+ else if(d.f){p[d.f]=["kg","ppal"].includes(d.f)?num(t.value):t.value}
+ else if(d.ci)p.comps[+d.ci].i=t.checked;else if(d.cn)p.comps[+d.cn].n=t.value;else if(d.cv)p.comps[+d.cv].v=num(t.value);
+ else if(d.oi)S.origins[+d.oi].ix=t.value;else if(d.oc)S.origins[+d.oc].c=num(t.value);else if(d.op)S.origins[+d.op].p=num(t.value)/100;
+ else if(d.bp){const [i,j]=d.bp.split("-");S.blends[+i].p[+j]=num(t.value)/100}
+ else if(d.tp)S.tiers[+d.tp].pal=num(t.value);else if(d.td)S.tiers[+d.td].d=num(t.value);
+ else if(t.id=="roast")S.roast=num(t.value)||1;else if(t.id=="ppc"){S.ppc=Math.max(1,num(t.value));S.ctype=(CT.find(c=>c[2]==S.ppc&&c[0]==S.ctype)||CT.find(c=>c[2]==S.ppc)||["cus"])[0]}
+ else if(t.id=="ctype"){S.ctype=t.value;const c=CT.find(x=>x[0]==t.value);if(c&&c[2])S.ppc=c[2]}else if(t.id=="dBase")S.dBase=t.value;
+ else if(t.id=="mF"){S.custom.f=t.value;S.custom.pz=0;S.custom.box=null}
+ else if(t.id=="mPz")S.custom.pz=Math.max(1,Math.floor(num(t.value)));else if(t.id=="mBox")S.custom.box=t.value.trim()===""?null:num(t.value);else if(t.id=="mAn"||t.id=="mA")S.custom.a=Math.round(Math.min(100,Math.max(0,num(t.value))));
+ else if(t.id=="mAs")S.custom.cs=Math.min(100,Math.max(0,num(t.value)));else if(t.id=="mRo")S.custom.ro=+t.value;
+ else if(t.id=="mMk")S.custom.mk=num(t.value)/100;else if(t.id=="mQ")S.custom.q=Math.max(1,Math.floor(num(t.value)));else if(t.id=="mU")S.custom.u=t.value;else if(t.id=="mNm")S.custom.name=t.value;
+ else if(t.id=="manOn")S.man.on=t.checked;else if(t.id=="manA")S.man.ara=num(t.value);else if(t.id=="manR")S.man.rob=num(t.value);
+ else if(t.id=="ccA")S.cc.ara=num(t.value);else if(t.id=="ccR")S.cc.rob=num(t.value);
+ else if(t.id=="oP"||t.id=="oN"){render();return}else return;
+ changed()});
+$("oN").addEventListener("input",()=>renderOffer(calc()));
+$("mA").addEventListener("input",e=>{S.custom.a=+e.target.value;renderCustom(calc())});
+route();
+$("saveSt").textContent="Salvato su questo dispositivo";
+
+/* ---- installazione (PWA) ---- */
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1);
+if(ios&&!standalone)$("iosTip").hidden=false;
+let dp=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").hidden=false});
+$("inst").onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(_){}dp=null;$("inst").hidden=true};
+window.addEventListener("appinstalled",()=>{$("inst").hidden=true});
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
